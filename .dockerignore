@@ -1,0 +1,11 @@
+target/
+.git/
+.gitignore
+.github/
+docs/
+tests/
+AGENTS.md
+README.md
+Dockerfile
+.dockerignore
+.DS_Store

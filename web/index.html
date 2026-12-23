@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#111318" />
+    <title>On My Head</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main>
+      <!-- Setup -->
+      <section id="home-view" class="screen">
+        <div class="panel">
+          <p class="eyebrow">Party charades</p>
+          <h1>On My Head</h1>
+          <p class="tagline">
+            Hold the phone on your forehead, screen facing your friends. They
+            give clues, you guess.
+          </p>
+
+          <form id="setup-form" class="card stack">
+            <label>
+              <span>Deck</span>
+              <select id="deck-select" required></select>
+            </label>
+            <label>
+              <span>Round length</span>
+              <select id="duration-select">
+                <option value="60">60 seconds</option>
+                <option value="90">90 seconds</option>
+                <option value="120">2 minutes</option>
+              </select>
+            </label>
+            <label class="check">
+              <input id="swap-tilt" type="checkbox" />
+              <span>Swap tilt directions (tilt up = correct)</span>
+            </label>
+            <p id="best-score" class="hint"></p>
+            <button type="submit" class="primary">Start round</button>
+          </form>
+
+          <p id="motion-note" class="note"></p>
+
+          <details id="custom-deck-panel" class="panel-details">
+            <summary>Add a custom deck</summary>
+            <form id="custom-deck-form" class="stack">
+              <input
+                id="custom-deck-name"
+                type="text"
+                maxlength="40"
+                placeholder="Deck name"
+                required
+              />
+              <textarea
+                id="custom-deck-words"
+                rows="6"
+                placeholder="One word or phrase per line"
+                required
+              ></textarea>
+              <button type="submit" class="secondary">Save deck</button>
+            </form>
+            <p class="hint">
+              Custom decks and best scores are saved in this browser only.
+            </p>
+            <button id="delete-deck" type="button" class="link-button" hidden>
+              Delete selected custom deck
+            </button>
+          </details>
+
+          <details class="panel-details">
+            <summary>How to play</summary>
+            <ol class="instructions">
+              <li>Hold the phone flat on your forehead, screen facing the others.</li>
+              <li>Your friends see the word and shout clues — no saying the word!</li>
+              <li>Nod down when you guess it, or up to skip.</li>
+              <li>No motion access? Tap the left half for correct, right half to skip.</li>
+            </ol>
+          </details>
+        </div>
+      </section>
+
+      <!-- Countdown -->
+      <section id="countdown-view" class="screen" hidden>
+        <div class="panel">
+          <p class="eyebrow">Get ready</p>
+          <div id="countdown-number" class="countdown">3</div>
+          <p class="tagline">Hold the phone on your forehead and keep still.</p>
+        </div>
+      </section>
+
+      <!-- Active round -->
+      <section id="play-view" class="screen play" hidden>
+        <div class="play-hud">
+          <span id="time-left">60</span>
+          <span id="score">0</span>
+        </div>
+        <div id="word" class="word"></div>
+        <button class="tap-zone tap-correct" data-action="correct" type="button">
+          <span>Correct</span>
+        </button>
+        <button class="tap-zone tap-skip" data-action="skip" type="button">
+          <span>Skip</span>
+        </button>
+        <div id="feedback" class="feedback" aria-hidden="true"></div>
+      </section>
+
+      <!-- Results -->
+      <section id="results-view" class="screen" hidden>
+        <div class="panel">
+          <p class="eyebrow">Time!</p>
+          <div id="result-score" class="countdown">0</div>
+          <p id="result-label" class="tagline"></p>
+          <ul id="result-list" class="result-list"></ul>
+          <div class="actions">
+            <button id="play-again" type="button" class="primary">Play again</button>
+            <button id="back-home" type="button" class="secondary">Change deck</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script src="/app.js" defer></script>
+  </body>
+</html>
