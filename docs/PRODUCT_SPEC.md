@@ -49,7 +49,8 @@ Design goals:
 
 - 3 → 2 → 1 → Go! at 700 ms per step (Go! half a step).
 - Motion permission and fullscreen requests happen from the Start button gesture,
-  before any other await. Fullscreen and wake lock are best-effort.
+  before any other await. Fullscreen and wake lock are best-effort. Never await
+  them: some browsers leave the request pending forever, which would block the round.
 - Tilt samples collected during the countdown establish the neutral "on forehead"
   angle. If no samples arrive before play begins, the first in-play sample becomes the
   baseline.

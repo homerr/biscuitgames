@@ -279,35 +279,31 @@ const game = {
   wakeLock: null,
 };
 
-async function enterImmersive() {
-  try {
-    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-      await document.documentElement.requestFullscreen({ navigationUI: "hide" });
-    }
-  } catch {
-    // Fullscreen is optional (not available on iPhone Safari).
+// Fullscreen and wake lock are best-effort. Some browsers never settle these
+// promises, so callers must not await them or the game can get stuck.
+function enterImmersive() {
+  if (!document.fullscreenElement) {
+    // Not available on iPhone Safari.
+    ignoreFailure(() => document.documentElement.requestFullscreen?.({ navigationUI: "hide" }));
   }
-  try {
-    if ("wakeLock" in navigator) {
-      game.wakeLock = await navigator.wakeLock.request("screen");
-    }
-  } catch {
-    // Wake lock is best-effort.
-  }
+  ignoreFailure(async () => {
+    game.wakeLock = await navigator.wakeLock?.request("screen");
+  });
 }
 
-async function leaveImmersive() {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-  } catch {
-    // Ignore: we may no longer have permission to exit.
-  }
-  try {
-    await game.wakeLock?.release();
-  } catch {
-    // Ignore: the browser may already have released it.
-  }
+function leaveImmersive() {
+  if (document.fullscreenElement) ignoreFailure(() => document.exitFullscreen());
+  const lock = game.wakeLock;
   game.wakeLock = null;
+  ignoreFailure(() => lock?.release());
+}
+
+async function ignoreFailure(action) {
+  try {
+    await action();
+  } catch {
+    // Optional feature: refused or unsupported is fine.
+  }
 }
 
 async function startRound() {
@@ -336,7 +332,7 @@ async function startRound() {
     el.motionNote.textContent =
       "Motion access unavailable — use tap zones: left = correct, right = skip.";
   }
-  await enterImmersive();
+  enterImmersive();
 
   showView($("#countdown-view"));
   for (const label of ["3", "2", "1", "Go!"]) {
@@ -418,7 +414,7 @@ function showFeedback(outcome) {
   }, 320);
 }
 
-async function endRound() {
+function endRound() {
   if (!game.active) return;
   game.active = false;
   clearInterval(game.tickTimer);
@@ -426,7 +422,7 @@ async function endRound() {
   clearTimeout(game.feedbackTimer);
   el.feedback.className = "feedback";
 
-  await leaveImmersive();
+  leaveImmersive();
   renderResults();
   showView($("#results-view"));
 }
