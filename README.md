@@ -25,8 +25,23 @@ storage on that device.
 ## Deployment
 
 Docker + Cloudflare Tunnel gives phones a trusted HTTPS origin (needed for tilt).
-See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for the Dockerfile usage, quick/named
-tunnel setup, and HTTPS notes.
+The included `Dockerfile` builds a release image and `docker-compose.yml` runs it on
+port 3000:
+
+```sh
+docker compose up -d --build
+```
+
+Open <http://localhost:3000>. To stop the container, run `docker compose down`. To build
+and run without Compose:
+
+```sh
+docker build -t onmyhead .
+docker run -d --name onmyhead --restart unless-stopped -p 3000:3000 onmyhead
+```
+
+See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for Cloudflare Tunnel setup and HTTPS
+notes.
 
 ### Tilt controls need HTTPS
 
