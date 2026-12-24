@@ -1,17 +1,20 @@
 [package]
 name = "onmyhead"
-version = "0.3.0"
+version = "0.3.1"
 edition = "2024"
 license = "AGPL-3.0-or-later"
 
 [dependencies]
-axum = { version = "0.8.9", features = ["ws"] }
-serde = { version = "1.0.230", features = ["derive"] }
-serde_json = "1.0.157"
-tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread", "net", "signal", "sync", "time"] }
-tower-http = { version = "0.7.1", features = ["trace"] }
-tracing = "0.1.45"
-tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio"] }
+tokio = { version = "1.55.0", features = ["macros", "rt", "net", "signal"] }
 
 [dev-dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 tower = { version = "0.5.3", features = ["util"] }
+
+# Panics stay as unwinding (the default), so one failed request can't stop the server.
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

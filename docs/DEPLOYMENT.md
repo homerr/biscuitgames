@@ -16,6 +16,9 @@ curl http://127.0.0.1:3000/api/health
 - Binding the host port to `127.0.0.1` keeps it off the LAN when Cloudflare handles
   public access. Use `-p 3000:3000` only if you also want direct LAN access (button
   fallback only, no tilt over HTTP).
+- `docker-compose.yml` also makes the filesystem read-only, drops all capabilities and
+  limits memory and processes. With `docker run`, add `--read-only --cap-drop ALL
+  --security-opt no-new-privileges --memory 64m --pids-limit 64`.
 - No volumes or database are needed; scores and custom decks live in each phone's
   browser localStorage.
 
@@ -62,3 +65,11 @@ service (`sudo cloudflared service install` with the config in `/etc/cloudflared
 - Tilt controls only work on HTTPS origins (or `localhost`). Opening the server via
   `http://<lan-ip>:3000` falls back to on-screen buttons.
 - Health check endpoint: `GET /api/health` → `{"status":"ok"}`.
+- The server sends its own security headers, including a Content-Security-Policy that
+  allows only its own files. Cloudflare features that inject scripts (Web Analytics,
+  Rocket Loader) will be blocked by it; leave them off.
+- HSTS is not sent, so that plain HTTP self-hosting keeps working. On a public hostname,
+  turn it on in Cloudflare (SSL/TLS → Edge Certificates), along with "Always Use HTTPS".
+- There is no rate limiting or slow-connection timeout in the server: it relies on
+  Cloudflare for both. Do not expose port 3000 straight to the internet.
+- The server logs when it starts and stops, not individual requests.

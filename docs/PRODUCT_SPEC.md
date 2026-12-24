@@ -31,6 +31,7 @@ Design goals:
 
 - Rooms, multiplayer sync, WebSockets, accounts, auth, or server sessions.
 - Server-side persistence, databases, or a server-side deck editor.
+- Sending any player input to the server. It answers only `GET`/`HEAD` for its own files.
 - Native apps, ads, analytics, or third-party network calls.
 - Motion controls over plain HTTP (browsers block sensors outside secure contexts).
 - Non-English decks or content localisation.
@@ -229,6 +230,8 @@ fails if the two versions differ.
 - `cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test` passes.
 - `node --check web/app.js` passes after JS changes.
 - The version and `CHANGELOG.md` are updated with every user-facing change (§5).
+- Every response carries the security headers in `src/lib.rs`. The Content-Security-Policy
+  forbids inline script and style and anything from another site.
 - The app remains a single self-contained server binary; `docker build` succeeds and
   serves `/api/health`.
 - No new runtime dependencies without a clear need; browser-side state only unless the

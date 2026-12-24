@@ -1,5 +1,5 @@
 use axum::body::Body;
-use axum::http::{Request, StatusCode, header};
+use axum::http::{Method, Request, StatusCode, header};
 use tower::ServiceExt;
 
 async fn get(uri: &str) -> axum::response::Response {
@@ -7,6 +7,66 @@ async fn get(uri: &str) -> axum::response::Response {
         .oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
         .await
         .unwrap()
+}
+
+async fn send(method: Method, uri: &str) -> axum::response::Response {
+    let request = Request::builder().method(method).uri(uri);
+    onmyhead::app()
+        .oneshot(request.body(Body::empty()).unwrap())
+        .await
+        .unwrap()
+}
+
+fn assert_secure(response: &axum::response::Response) {
+    let headers = response.headers();
+    let csp = headers[header::CONTENT_SECURITY_POLICY].to_str().unwrap();
+    assert!(csp.starts_with("default-src 'none';"));
+    assert!(csp.contains("frame-ancestors 'none'"));
+    assert!(!csp.contains("unsafe"));
+    assert_eq!(headers[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
+    assert_eq!(headers[header::REFERRER_POLICY], "no-referrer");
+    assert_eq!(headers["cross-origin-opener-policy"], "same-origin");
+    let permissions = headers["permissions-policy"].to_str().unwrap();
+    for feature in [
+        "accelerometer",
+        "gyroscope",
+        "fullscreen",
+        "screen-wake-lock",
+    ] {
+        assert!(permissions.contains(&format!("{feature}=(self)")));
+    }
+}
+
+#[tokio::test]
+async fn every_response_has_security_headers() {
+    for uri in [
+        "/",
+        "/app.js",
+        "/sw.js",
+        "/api/decks",
+        "/api/health",
+        "/nope",
+    ] {
+        assert_secure(&get(uri).await);
+    }
+}
+
+#[tokio::test]
+async fn only_get_and_head_are_accepted() {
+    for method in [Method::POST, Method::PUT, Method::PATCH, Method::DELETE] {
+        for uri in ["/", "/app.js", "/api/decks", "/api/health"] {
+            let response = send(method.clone(), uri).await;
+            assert_eq!(
+                response.status(),
+                StatusCode::METHOD_NOT_ALLOWED,
+                "{method} {uri}"
+            );
+            assert_secure(&response);
+        }
+        let response = send(method, "/nope").await;
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    }
+    assert_eq!(send(Method::HEAD, "/").await.status(), StatusCode::OK);
 }
 
 #[tokio::test]
@@ -32,6 +92,7 @@ async fn decks_returns_builtin_decks() {
     let body = axum::body::to_bytes(response.into_body(), 64 * 1024)
         .await
         .unwrap();
+    assert_eq!(&body[..], include_bytes!("../data/decks.json"));
     let decks: serde_json::Value = serde_json::from_slice(&body).unwrap();
     let first = &decks[0];
     assert!(first["id"].is_string());

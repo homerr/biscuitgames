@@ -1,30 +1,23 @@
-use serde::{Deserialize, Serialize};
-
-/// Built-in word lists live in `data/decks.json` and are compiled into the
-/// binary, so there is nothing to locate at runtime.
-const BUILTIN_DECKS_JSON: &str = include_str!("../data/decks.json");
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Deck {
-    pub id: String,
-    pub name: String,
-    pub words: Vec<String>,
-}
-
-/// Parse the embedded decks. Panics only if `data/decks.json` is malformed;
-/// the unit tests catch that during `cargo test`.
-pub fn builtin() -> Vec<Deck> {
-    serde_json::from_str(BUILTIN_DECKS_JSON).expect("data/decks.json must be valid")
-}
+/// Built-in word lists from `data/decks.json`, compiled into the binary and served as they
+/// are. The tests below check them, so a malformed file never gets released.
+pub const JSON: &str = include_str!("../data/decks.json");
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::JSON;
+    use serde::Deserialize;
     use std::collections::HashSet;
+
+    #[derive(Deserialize)]
+    struct Deck {
+        id: String,
+        name: String,
+        words: Vec<String>,
+    }
 
     #[test]
     fn builtin_decks_are_well_formed() {
-        let decks = builtin();
+        let decks: Vec<Deck> = serde_json::from_str(JSON).expect("data/decks.json must be valid");
         assert!(!decks.is_empty());
 
         let mut ids = HashSet::new();

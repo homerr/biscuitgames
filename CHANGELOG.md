@@ -3,6 +3,15 @@
 Newest first. The top entry must match the version in `Cargo.toml` (a test checks this).
 See `docs/PRODUCT_SPEC.md` §5 for when to bump which number.
 
+## 0.3.1 (2026-12-24)
+
+- Tighter security for running on the public internet: every response now tells the browser
+  to load nothing but the game's own files and to refuse to show it inside another site.
+- Motion sensors are only read during a round, which is kinder to the battery.
+- `docker stop` now stops the server straight away, and Docker Compose runs it locked down
+  with memory and process limits.
+- A smaller, leaner server. It no longer reads `RUST_LOG`.
+
 ## 0.3.0 (2026-12-24)
 
 - Add the game to your home screen to play without the browser's bars. iPhone Safari shows
