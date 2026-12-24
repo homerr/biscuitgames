@@ -8,9 +8,16 @@ const STORAGE_CUSTOM_DECKS = "onmyhead.customDecks";
 const STORAGE_BEST = "onmyhead.bestScores";
 const STORAGE_SWAP_TILT = "onmyhead.swapTilt";
 
-const TILT_THRESHOLD_DEG = 25;
-const TILT_RESET_DEG = 10;
+// Tilt tuning: raise the threshold or hold time if nods trigger too easily.
+const TILT_THRESHOLD_DEG = 35;
+const TILT_HOLD_MS = 100; // must stay past the threshold this long
+const TILT_RESET_DEG = 12;
 const TILT_COOLDOWN_MS = 650;
+const TILT_SMOOTHING_MS = 80;
+const STEADY_WINDOW_MS = 500;
+const STEADY_SPREAD_DEG = 6;
+const UPRIGHT_LIMIT_DEG = 30; // only calibrate with the screen near vertical
+const STUCK_RECALIBRATE_MS = 3000;
 const ACTION_DEBOUNCE_MS = 180;
 const COUNTDOWN_STEP_MS = 700;
 
@@ -187,17 +194,29 @@ function updateMotionNote() {
 //
 // The accelerometer's z axis always points out of the screen, so the fraction
 // of gravity along z tells us how far the screen normal is tilted down/up,
-// regardless of portrait vs landscape. We calibrate against the "phone on
-// forehead" resting angle during the countdown and trigger on the change.
+// regardless of portrait vs landscape. The neutral angle is taken only while the
+// phone is steady and near vertical, so raising it to the forehead never counts.
+// Until then the baseline is null and tilting does nothing.
 // ---------------------------------------------------------------------------
 
 const tilt = {
+  gravity: null, // smoothed { x, y, z }
+  lastSampleAt: 0,
   baseline: null,
-  samples: [],
-  calibrating: false,
+  recent: [], // { at, angle } covering the last STEADY_WINDOW_MS
   armed: true,
+  beyondSince: null,
   lastTriggerAt: 0,
 };
+
+function resetTilt() {
+  tilt.gravity = null;
+  tilt.baseline = null;
+  tilt.recent = [];
+  tilt.armed = true;
+  tilt.beyondSince = null;
+  tilt.lastTriggerAt = 0;
+}
 
 let motionListening = false;
 
@@ -219,40 +238,83 @@ async function enableMotion() {
   return true;
 }
 
-function onMotion(event) {
+/** Smoothed screen angle: 0° = vertical (on forehead), ±90° = lying flat. */
+function readAngle(event, now) {
   const a = event.accelerationIncludingGravity;
-  if (!a || a.x == null || a.y == null || a.z == null) return;
-  const magnitude = Math.hypot(a.x, a.y, a.z);
-  if (magnitude < 4) return; // no usable gravity reading
+  if (!a || a.x == null || a.y == null || a.z == null) return null;
+  // Remove the phone's own movement where the browser reports it, so that bumps
+  // and shakes don't look like tilting.
+  const move = event.acceleration;
+  const raw = {
+    x: a.x - (move?.x ?? 0),
+    y: a.y - (move?.y ?? 0),
+    z: a.z - (move?.z ?? 0),
+  };
 
-  // 0° = screen vertical (on forehead), +90° = lying flat screen-up.
-  const angle = Math.asin(clamp(a.z / magnitude, -1, 1)) * (180 / Math.PI);
+  const elapsed = now - tilt.lastSampleAt;
+  tilt.lastSampleAt = now;
+  if (!tilt.gravity || elapsed > STEADY_WINDOW_MS) {
+    tilt.gravity = raw;
+    tilt.recent = [];
+    tilt.beyondSince = null;
+  } else {
+    const weight = 1 - Math.exp(-elapsed / TILT_SMOOTHING_MS);
+    for (const axis of ["x", "y", "z"]) {
+      tilt.gravity[axis] += (raw[axis] - tilt.gravity[axis]) * weight;
+    }
+  }
 
-  if (tilt.calibrating) {
-    tilt.samples.push(angle);
-    return;
+  const { x, y, z } = tilt.gravity;
+  const magnitude = Math.hypot(x, y, z);
+  if (magnitude < 4) return null; // no usable gravity reading
+  return Math.asin(clamp(z / magnitude, -1, 1)) * (180 / Math.PI);
+}
+
+/** Average angle if the phone has been steady and near vertical, else null. */
+function steadyAngle(angle, now) {
+  tilt.recent.push({ at: now, angle });
+  // Keep one sample older than the window, proving the window is fully covered.
+  while (tilt.recent.length > 1 && now - tilt.recent[1].at >= STEADY_WINDOW_MS) {
+    tilt.recent.shift();
   }
-  if (!game.active) return;
-  if (tilt.baseline == null) {
-    tilt.baseline = angle;
-    return;
+  if (now - tilt.recent[0].at < STEADY_WINDOW_MS) return null;
+
+  const angles = tilt.recent.map((sample) => sample.angle);
+  if (Math.max(...angles) - Math.min(...angles) > STEADY_SPREAD_DEG) return null;
+  const mean = angles.reduce((sum, value) => sum + value, 0) / angles.length;
+  return Math.abs(mean) <= UPRIGHT_LIMIT_DEG ? mean : null;
+}
+
+function onMotion(event) {
+  const now = performance.now();
+  const angle = readAngle(event, now);
+  if (angle == null) return;
+
+  // Follow the resting position as it drifts. After an answer, wait for the
+  // return to neutral instead, unless that neutral is clearly out of date.
+  const steady = steadyAngle(angle, now);
+  if (steady != null && (tilt.armed || now - tilt.lastTriggerAt > STUCK_RECALIBRATE_MS)) {
+    tilt.baseline = steady;
+    tilt.armed = true;
   }
+  if (!game.active || tilt.baseline == null) return;
 
   const delta = angle - tilt.baseline;
   if (!tilt.armed) {
     if (Math.abs(delta) <= TILT_RESET_DEG) tilt.armed = true;
     return;
   }
-
-  const now = performance.now();
-  if (
-    Math.abs(delta) < TILT_THRESHOLD_DEG ||
-    now - tilt.lastTriggerAt < TILT_COOLDOWN_MS
-  ) {
+  if (Math.abs(delta) < TILT_THRESHOLD_DEG) {
+    tilt.beyondSince = null;
+    return;
+  }
+  tilt.beyondSince ??= now;
+  if (now - tilt.beyondSince < TILT_HOLD_MS || now - tilt.lastTriggerAt < TILT_COOLDOWN_MS) {
     return;
   }
 
   tilt.armed = false;
+  tilt.beyondSince = null;
   tilt.lastTriggerAt = now;
   const tiltedDown = delta < 0; // screen normal dipping toward the floor
   const outcome = tiltedDown !== swapTilt ? "correct" : "skip";
@@ -320,11 +382,7 @@ async function startRound() {
   game.currentWord = "";
   game.active = false;
 
-  tilt.baseline = null;
-  tilt.samples = [];
-  tilt.calibrating = true;
-  tilt.armed = true;
-  tilt.lastTriggerAt = 0;
+  resetTilt();
 
   // Permission prompts must happen while the click still counts as a gesture.
   const motionEnabled = await enableMotion();
@@ -344,12 +402,12 @@ async function startRound() {
 
 function beginPlay() {
   game.active = true;
-  tilt.calibrating = false;
-  tilt.baseline = tilt.samples.length
-    ? tilt.samples.reduce((sum, angle) => sum + angle, 0) / tilt.samples.length
-    : null;
-  tilt.samples = [];
-  tilt.armed = true;
+  // If the phone has moved since it was last steady, wait for it to settle again.
+  const latest = tilt.recent.at(-1)?.angle;
+  if (tilt.baseline != null && Math.abs(latest - tilt.baseline) > TILT_RESET_DEG) {
+    tilt.baseline = null;
+  }
+  tilt.beyondSince = null;
 
   showView($("#play-view"));
   el.word.textContent = "";

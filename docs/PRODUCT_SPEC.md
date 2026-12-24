@@ -51,9 +51,9 @@ Design goals:
 - Motion permission and fullscreen requests happen from the Start button gesture,
   before any other await. Fullscreen and wake lock are best-effort. Never await
   them: some browsers leave the request pending forever, which would block the round.
-- Tilt samples collected during the countdown establish the neutral "on forehead"
-  angle. If no samples arrive before play begins, the first in-play sample becomes the
-  baseline.
+- The neutral "on forehead" angle is taken only once the phone has been steady (within
+  6° for 500 ms) and within 30° of vertical. If that has not happened when play begins,
+  the round still starts, but tilting does nothing until the phone settles.
 
 ### Round
 
@@ -64,9 +64,13 @@ Design goals:
 - Timer uses an absolute `performance.now()` deadline so backgrounding does not pause
   it. Show urgency in the last 10 seconds.
 - Tilt uses `DeviceMotionEvent.accelerationIncludingGravity.z` (screen-normal gravity)
-  relative to the calibrated baseline: delta beyond 25° triggers, returning within 10°
-  re-arms, with a 650 ms cooldown. Negative delta (screen normal dipping down) means
-  correct unless swapped.
+  relative to the calibrated baseline: delta beyond 35° for 100 ms triggers, returning
+  within 12° re-arms, with a 650 ms cooldown. Negative delta (screen normal dipping
+  down) means correct unless swapped.
+- Readings are smoothed, and the phone's own movement (`acceleration`) is subtracted
+  where available, so bumps do not count as tilts.
+- The baseline follows the resting position whenever the phone is steady. After an
+  answer it is held until the phone returns to neutral, or for 3 s if it never does.
 - Tap fallback: left half = correct, right half = skip, 180 ms debounce. Always active.
 
 ### Results
