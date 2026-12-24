@@ -16,6 +16,10 @@ No app installs, no accounts — just a browser.
 5. After the timer ends you get a score, a word-by-word review, and a best score saved
    in the browser. To stop early, press and hold the timer.
 
+To play without the browser's bars, add the game to your home screen: on iPhone, tap
+**Share**, then **Add to Home Screen**; on Android, use the browser menu. Over HTTPS it also
+works offline after the first visit.
+
 The version is shown at the bottom of the menu; `-dev` marks a local `cargo run` build.
 See [`CHANGELOG.md`](CHANGELOG.md) for what changed.
 
@@ -91,9 +95,10 @@ Run one test with `cargo test health_reports_ok` (see `tests/http.rs`).
 | `src/main.rs` | Server bootstrap: env filter, `BIND_ADDR`, graceful shutdown |
 | `src/lib.rs` | `app()` router and HTTP handlers; shared by `main` and tests |
 | `src/decks.rs` | Deck type, built-in deck parsing, and data validation tests |
-| `src/assets.rs` | Compiles `web/` files into the binary with `include_str!` |
+| `src/assets.rs` | Compiles `web/` files into the binary |
 | `data/decks.json` | Built-in word lists compiled into the server |
 | `web/` | Plain mobile-first HTML/CSS/JS — game loop, tilt detection, custom decks |
+| `web/sw.js`, `web/manifest.webmanifest`, `web/icons/` | Home screen app and offline play |
 | `tests/http.rs` | Integration tests calling the router in-process |
 | `docs/PRODUCT_SPEC.md` | Gameplay contract, deck library, content rules |
 | `CHANGELOG.md` | What changed in each version |

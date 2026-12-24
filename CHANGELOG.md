@@ -3,6 +3,17 @@
 Newest first. The top entry must match the version in `Cargo.toml` (a test checks this).
 See `docs/PRODUCT_SPEC.md` §5 for when to bump which number.
 
+## 0.3.0 (2026-12-24)
+
+- Add the game to your home screen to play without the browser's bars. iPhone Safari shows
+  a tip explaining how.
+- New app icon and favicon: a dizzy head with the phone bouncing off it.
+- Once opened over HTTPS, the game also works offline.
+- Long phrases fit better while the browser's bars are showing, and Correct and Skip are
+  slimmer when the phone is sideways.
+- The page no longer scrolls or bounces during a round.
+- The screen stays awake after switching away mid-round and coming back.
+
 ## 0.2.0 (2026-12-24)
 
 - The round timer is a ring that drains as time runs out, and beats red for the last 10

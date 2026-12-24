@@ -45,6 +45,21 @@ Design goals:
 - Allow creating/deleting custom decks. Custom decks are stored in localStorage and
   require a name plus at least one word.
 - Show the app version at the bottom (see §5).
+- In iPhone Safari only, show a dismissible tip on adding the game to the home screen.
+  Hide it in the installed app and for good once dismissed.
+
+### Home screen app and offline play
+
+- The game can be installed as a standalone web app (`web/manifest.webmanifest`). This is
+  optional: everything must keep working in a normal browser tab. On iPhone it is the only
+  way to lose the browser's bars, as Safari has no fullscreen for pages there.
+- `web/sw.js` saves one complete copy per version. The page and decks come from the network
+  first, with the saved copy used when offline, on a 5xx, or after 3 s. Versioned files come
+  from the saved copy first. It needs HTTPS or localhost.
+- `-dev` builds do not register the service worker; test offline play with
+  `cargo run --release`.
+- iPhones keep the installed app's storage separate from Safari's, so custom decks and best
+  scores do not carry over.
 
 ### Countdown
 
@@ -58,6 +73,9 @@ Design goals:
 
 ### Round
 
+- The page does not scroll during the countdown or round. Sizes use `dvh`, so the word
+  fits the space left by the browser's bars.
+- The wake lock is requested again when the player returns to the page mid-round.
 - Words are drawn from a shuffled deck without repeats until exhausted, then reshuffled
   without immediately repeating the last word.
 - Correct increments the score; skip does not. Each word appears in the results review
@@ -93,6 +111,7 @@ All browser-side, keys prefixed `onmyhead.`:
 - `onmyhead.customDecks` — JSON array of `{ id, name, words }`
 - `onmyhead.bestScores` — map of `<deckId>:<duration>` to best score
 - `onmyhead.swapTilt` — `"0"` or `"1"`
+- `onmyhead.hideInstallTip` — `"1"` once the home screen tip is dismissed
 
 ## 4. Built-in deck library
 

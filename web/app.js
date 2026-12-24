@@ -7,6 +7,7 @@
 const STORAGE_CUSTOM_DECKS = "onmyhead.customDecks";
 const STORAGE_BEST = "onmyhead.bestScores";
 const STORAGE_SWAP_TILT = "onmyhead.swapTilt";
+const STORAGE_HIDE_INSTALL_TIP = "onmyhead.hideInstallTip";
 
 // Tilt tuning: raise the threshold or hold time if nods trigger too easily.
 const TILT_THRESHOLD_DEG = 35;
@@ -64,6 +65,9 @@ const el = {
   swapTilt: $("#swap-tilt"),
   bestScore: $("#best-score"),
   motionNote: $("#motion-note"),
+  installTip: $("#install-tip"),
+  dismissInstallTip: $("#dismiss-install-tip"),
+  appVersion: $("#app-version"),
   customDeckForm: $("#custom-deck-form"),
   customDeckName: $("#custom-deck-name"),
   customDeckWords: $("#custom-deck-words"),
@@ -85,6 +89,9 @@ const el = {
 
 function showView(target) {
   for (const view of el.views) view.hidden = view !== target;
+  const inRound = target.id === "countdown-view" || target.id === "play-view";
+  document.documentElement.classList.toggle("in-round", inRound);
+  window.scrollTo(0, 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -343,6 +350,7 @@ const game = {
   quitTimer: null,
   lastActionAt: 0,
   active: false,
+  keepAwake: false,
   wakeLock: null,
 };
 
@@ -353,13 +361,22 @@ function enterImmersive() {
     // Not available on iPhone Safari.
     ignoreFailure(() => document.documentElement.requestFullscreen?.({ navigationUI: "hide" }));
   }
+  game.keepAwake = true;
+  requestWakeLock();
+}
+
+function requestWakeLock() {
   ignoreFailure(async () => {
-    game.wakeLock = await navigator.wakeLock?.request("screen");
+    const lock = await navigator.wakeLock?.request("screen");
+    // The round may have ended while the request was pending.
+    if (game.keepAwake) game.wakeLock = lock;
+    else await lock?.release();
   });
 }
 
 function leaveImmersive() {
   if (document.fullscreenElement) ignoreFailure(() => document.exitFullscreen());
+  game.keepAwake = false;
   const lock = game.wakeLock;
   game.wakeLock = null;
   ignoreFailure(() => lock?.release());
@@ -554,6 +571,26 @@ function renderResults() {
 }
 
 // ---------------------------------------------------------------------------
+// Home screen app
+// ---------------------------------------------------------------------------
+
+/** iPhone Safari can neither go full screen nor offer to install, so explain how. */
+function showInstallTip() {
+  const ua = navigator.userAgent;
+  const iphoneSafari =
+    /iPhone|iPod/.test(ua) && /Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\//.test(ua);
+  const installed = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  const dismissed = storageGet(STORAGE_HIDE_INSTALL_TIP, "0") === "1";
+  el.installTip.hidden = !iphoneSafari || installed || dismissed;
+}
+
+function registerServiceWorker() {
+  // Not in `cargo run` builds: it would keep answering on localhost afterwards.
+  if (el.appVersion.textContent.endsWith("-dev")) return;
+  ignoreFailure(() => navigator.serviceWorker?.register("/sw.js"));
+}
+
+// ---------------------------------------------------------------------------
 // Event wiring and startup
 // ---------------------------------------------------------------------------
 
@@ -631,7 +668,19 @@ for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
 // A long press would otherwise open the browser's context menu.
 el.timer.addEventListener("contextmenu", (event) => event.preventDefault());
 
+// Browsers drop the wake lock whenever the page is hidden.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && game.keepAwake) requestWakeLock();
+});
+
+el.dismissInstallTip.addEventListener("click", () => {
+  storageSet(STORAGE_HIDE_INSTALL_TIP, "1");
+  el.installTip.hidden = true;
+});
+
 async function init() {
+  showInstallTip();
+  registerServiceWorker();
   try {
     const response = await fetch("/api/decks");
     if (!response.ok) throw new Error(`HTTP ${response.status}`);

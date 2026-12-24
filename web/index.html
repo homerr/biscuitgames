@@ -4,6 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#111318" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-title" content="On My Head" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon.png" />
+    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
     <title>On My Head</title>
     <link rel="stylesheet" href="/styles.css?v={{version}}" />
   </head>
@@ -41,6 +48,14 @@
           </form>
 
           <p id="motion-note" class="note"></p>
+
+          <aside id="install-tip" class="install-tip" hidden>
+            <p>
+              <strong>Play full screen:</strong> tap Share (it may be under •••), then
+              Add to Home Screen. Decks and scores saved here stay in Safari.
+            </p>
+            <button id="dismiss-install-tip" type="button">Got it</button>
+          </aside>
 
           <details id="custom-deck-panel" class="panel-details">
             <summary>Add a custom deck</summary>

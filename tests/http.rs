@@ -102,6 +102,53 @@ async fn app_script_and_styles_are_served() {
 }
 
 #[tokio::test]
+async fn manifest_icons_exist() {
+    let response = get("/manifest.webmanifest").await;
+    assert_eq!(
+        response.headers().get(header::CONTENT_TYPE).unwrap(),
+        "application/manifest+json"
+    );
+    let body = axum::body::to_bytes(response.into_body(), 64 * 1024)
+        .await
+        .unwrap();
+    let manifest: serde_json::Value = serde_json::from_slice(&body).unwrap();
+
+    for icon in manifest["icons"].as_array().unwrap() {
+        let response = get(icon["src"].as_str().unwrap()).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers().get(header::CONTENT_TYPE).unwrap(),
+            "image/png"
+        );
+    }
+}
+
+/// One missing file would make the whole offline install fail.
+#[tokio::test]
+async fn service_worker_only_saves_files_that_exist() {
+    let response = get("/sw.js").await;
+    assert_eq!(
+        response.headers().get(header::CACHE_CONTROL).unwrap(),
+        "no-cache"
+    );
+    let body = axum::body::to_bytes(response.into_body(), 64 * 1024)
+        .await
+        .unwrap();
+    let script = String::from_utf8_lossy(&body);
+    assert!(script.contains(&format!("onmyhead-{}", onmyhead::VERSION)));
+    assert!(!script.contains("{{version}}"));
+
+    let files: Vec<_> = script
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix('"')?.strip_suffix("\","))
+        .collect();
+    assert!(files.contains(&"/"));
+    for file in files {
+        assert_eq!(get(file).await.status(), StatusCode::OK, "{file}");
+    }
+}
+
+#[tokio::test]
 async fn unknown_routes_return_404() {
     let response = get("/nope").await;
 
