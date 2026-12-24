@@ -4,3 +4,14 @@ services:
     ports:
       - "3000:3000"
     restart: unless-stopped
+    environment:
+      # Shown on the privacy and terms pages. Set it in your shell or in .env.
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+    # The server writes nothing and needs no privileges.
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64m
+    pids_limit: 64

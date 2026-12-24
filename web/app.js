@@ -229,8 +229,6 @@ function resetTilt() {
   tilt.lastTriggerAt = 0;
 }
 
-let motionListening = false;
-
 async function enableMotion() {
   if (!("DeviceMotionEvent" in window)) return false;
   try {
@@ -242,10 +240,7 @@ async function enableMotion() {
     console.warn("Motion permission request failed", error);
     return false;
   }
-  if (!motionListening) {
-    window.addEventListener("devicemotion", onMotion);
-    motionListening = true;
-  }
+  window.addEventListener("devicemotion", onMotion); // adding it twice has no effect
   return true;
 }
 
@@ -510,6 +505,7 @@ function stopRound() {
   clearTimeout(game.feedbackTimer);
   el.feedback.className = "feedback";
 
+  window.removeEventListener("devicemotion", onMotion); // no sensor work between rounds
   leaveImmersive();
 }
 

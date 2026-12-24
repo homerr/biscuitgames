@@ -3,17 +3,19 @@
 
 pub mod assets;
 pub mod decks;
+pub mod pages;
 
 use std::sync::LazyLock;
 
 use axum::{
-    Json, Router,
-    http::{StatusCode, header},
+    Router,
+    body::Bytes,
+    http::{HeaderName, HeaderValue, StatusCode, header},
+    middleware::map_response,
     response::{Html, IntoResponse, Response},
-    routing::get,
+    routing::{MethodRouter, get},
 };
-use serde::Serialize;
-use tower_http::trace::TraceLayer;
+use pages::ContactEmail;
 
 /// `Cargo.toml` version; debug builds (`cargo run`) are marked `-dev` so they
 /// can't be mistaken for a release build such as the Docker image.
@@ -31,9 +33,34 @@ static INDEX_PAGE: LazyLock<String> =
 static SERVICE_WORKER: LazyLock<String> =
     LazyLock::new(|| assets::SERVICE_WORKER_JS.replace("{{version}}", VERSION));
 
-pub fn app() -> Router {
+/// Added to every response. The page only ever loads its own files, so the policy allows
+/// nothing else: no inline script or style, no other sites, no framing, no form posts.
+/// HSTS is left to whatever terminates HTTPS (see `docs/DEPLOYMENT.md`).
+const SECURITY_HEADERS: [(HeaderName, &str); 5] = [
+    (
+        header::CONTENT_SECURITY_POLICY,
+        "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; \
+         connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; \
+         form-action 'none'; frame-ancestors 'none'",
+    ),
+    (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+    (header::REFERRER_POLICY, "no-referrer"),
+    (
+        HeaderName::from_static("cross-origin-opener-policy"),
+        "same-origin",
+    ),
+    (
+        HeaderName::from_static("permissions-policy"),
+        "accelerometer=(self), gyroscope=(self), fullscreen=(self), screen-wake-lock=(self), \
+         camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    ),
+];
+
+pub fn app(contact: Option<&ContactEmail>) -> Router {
     Router::new()
         .route("/", get(index))
+        .route("/privacy", page(assets::PRIVACY_HTML, contact))
+        .route("/terms", page(assets::TERMS_HTML, contact))
         .route("/styles.css", get(styles))
         .route("/app.js", get(app_script))
         .route("/sw.js", get(service_worker))
@@ -49,11 +76,31 @@ pub fn app() -> Router {
         .route("/api/health", get(health))
         .route("/api/decks", get(list_decks))
         .fallback(not_found)
-        .layer(TraceLayer::new_for_http())
+        // Last, so it also covers 404 and 405 responses.
+        .layer(map_response(add_security_headers))
 }
 
-async fn index() -> Html<&'static str> {
-    Html(INDEX_PAGE.as_str())
+async fn add_security_headers(mut response: Response) -> Response {
+    for (name, value) in SECURITY_HEADERS {
+        response
+            .headers_mut()
+            .insert(name, HeaderValue::from_static(value));
+    }
+    response
+}
+
+async fn index() -> impl IntoResponse {
+    // The page names the current script and stylesheet, so it must never go stale.
+    (
+        [(header::CACHE_CONTROL, "no-cache")],
+        Html(INDEX_PAGE.as_str()),
+    )
+}
+
+/// A privacy or terms page, filled in once when the router is built.
+fn page(template: &str, contact: Option<&ContactEmail>) -> MethodRouter {
+    let html = Bytes::from(pages::render(template, contact));
+    get(move || async move { ([(header::CACHE_CONTROL, "no-cache")], Html(html)) })
 }
 
 async fn styles() -> impl IntoResponse {
@@ -92,17 +139,16 @@ async fn icon(png: &'static [u8]) -> impl IntoResponse {
     ([(header::CONTENT_TYPE, "image/png")], png)
 }
 
-#[derive(Serialize)]
-struct Health {
-    status: &'static str,
+async fn health() -> impl IntoResponse {
+    json(r#"{"status":"ok"}"#)
 }
 
-async fn health() -> Json<Health> {
-    Json(Health { status: "ok" })
+async fn list_decks() -> impl IntoResponse {
+    json(decks::JSON)
 }
 
-async fn list_decks() -> Json<Vec<decks::Deck>> {
-    Json(decks::builtin())
+fn json(body: &'static str) -> impl IntoResponse {
+    ([(header::CONTENT_TYPE, "application/json")], body)
 }
 
 async fn not_found() -> Response {
