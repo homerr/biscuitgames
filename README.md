@@ -16,10 +16,12 @@ No app installs, no accounts — just a browser.
 5. After the timer ends you get a score, a word-by-word review, and a best score saved
    in the browser.
 
-Built-in decks (Animals, Food & Drink, Everyday Actions, Places) live in
-`data/decks.json`; the library is being expanded to 10 decks of 40–50 words each — see
-[`docs/PRODUCT_SPEC.md`](docs/PRODUCT_SPEC.md) §4 for targets and content rules. You
-can also add custom decks on the home screen; they are saved in the browser's local
+There are 12 built-in decks of 100 words each: Animals, Food & Drink, Everyday Actions,
+Places, Sports & Hobbies, Music & Instruments, Jobs & Roles, Nature & Outdoors, Household
+Objects, Fairy Tales & Characters, I'm so random (a bit of everything), and Rudeboi (18+).
+All are family-friendly **except Rudeboi (18+)**, which has cheeky adult humour and no age
+prompt. They live in `data/decks.json`; see [`docs/PRODUCT_SPEC.md`](docs/PRODUCT_SPEC.md)
+§4 for the content rules. You can also add custom decks on the home screen; they are saved in the browser's local
 storage on that device.
 
 ## Deployment
@@ -90,7 +92,8 @@ Run one test with `cargo test health_reports_ok` (see `tests/http.rs`).
 | `data/decks.json` | Built-in word lists compiled into the server |
 | `web/` | Plain mobile-first HTML/CSS/JS — game loop, tilt detection, custom decks |
 | `tests/http.rs` | Integration tests calling the router in-process |
-| `docs/PRODUCT_SPEC.md` | Gameplay contract, deck library targets, content-population guide |
+| `docs/PRODUCT_SPEC.md` | Gameplay contract, deck library, content rules |
+| `docs/MISTAKES.md` | Log of past mistakes and lessons |
 | `docs/DEPLOYMENT.md` | Docker + Cloudflare Tunnel deployment |
 | `Dockerfile` | Multi-stage release container |
 

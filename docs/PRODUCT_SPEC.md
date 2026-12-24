@@ -15,7 +15,7 @@ Design goals:
   testing.
 - One Rust binary, embedded frontend and built-in decks; no external services.
 - Simple, readable code with browser-side state only.
-- Family-friendly, original content.
+- Original content, family-friendly except the clearly labelled Rudeboi (18+) deck.
 
 ## 2. Scope
 
@@ -83,24 +83,25 @@ All browser-side, keys prefixed `onmyhead.`:
 
 ## 4. Built-in deck library
 
-### Target library
+### Current library
 
-Expand from the current 4 starter decks to **10 decks of 40–50 words each** (~420–500
-words total). Existing decks currently have 30 words and should be topped up to the
-target. All decks are family-friendly.
+**12 decks of 100 words each** (1,200 total). The size keeps repeats rare across several
+games. All decks are family-friendly except `rudeboi`.
 
-| id | name | status | target |
+| id | name | words | notes |
 | --- | --- | --- | --- |
-| `animals` | Animals | starter (30 words) | expand to 40–50 |
-| `food-drink` | Food & Drink | starter (30 words) | expand to 40–50 |
-| `actions` | Everyday Actions | starter (30 words) | expand to 40–50 |
-| `places` | Places | starter (30 words) | expand to 40–50 |
-| `sports-hobbies` | Sports & Hobbies | new | 40–50 |
-| `music` | Music & Instruments | new | 40–50 |
-| `jobs` | Jobs & Roles | new | 40–50 |
-| `nature` | Nature & Outdoors | new | 40–50 |
-| `household` | Household Objects | new | 40–50 |
-| `fairy-tales` | Fairy Tales & Characters | new | 40–50 |
+| `animals` | Animals | 100 |  |
+| `food-drink` | Food & Drink | 100 |  |
+| `actions` | Everyday Actions | 100 |  |
+| `places` | Places | 100 |  |
+| `sports-hobbies` | Sports & Hobbies | 100 |  |
+| `music` | Music & Instruments | 100 |  |
+| `jobs` | Jobs & Roles | 100 |  |
+| `nature` | Nature & Outdoors | 100 |  |
+| `household` | Household Objects | 100 |  |
+| `fairy-tales` | Fairy Tales & Characters | 100 |  |
+| `random` | I'm so random | 100 | family-friendly mix of the ten themes above; its words are unique to it |
+| `rudeboi` | Rudeboi (18+) | 100 | adults only; see "Rudeboi exception" below |
 
 ### Data format
 
@@ -117,7 +118,8 @@ All built-in decks live in a single JSON array in `data/decks.json`:
 ```
 
 - `id`: lowercase kebab-case, unique, stable (do not rename existing ids).
-- `name`: Title Case, unique, shown in the deck picker.
+- `name`: Title Case, unique, shown in the deck picker. (`I'm so random` is a deliberate
+  exception.)
 - `words`: array of non-empty strings, Title Case, one word or phrase per entry.
 - Use 2-space indentation and UTF-8, matching the existing file.
 
@@ -125,7 +127,7 @@ All built-in decks live in a single JSON array in `data/decks.json`:
 
 - **Original content only.** Do not copy word lists from Heads Up!, Bunnyhops, or any
   other game, app, or website. Generate fresh lists.
-- **Family-friendly:** no profanity, sexual content, drugs/alcohol/drinking-game cues,
+- **Family-friendly** (every deck except `rudeboi`): no profanity, sexual content, drugs/alcohol/drinking-game cues,
   graphic violence, hate, politics, or religion. Keep it playable by children and
   adults together.
 - **Charade-friendly:** each entry should be concrete, widely recognisable, and
@@ -142,33 +144,34 @@ All built-in decks live in a single JSON array in `data/decks.json`:
 - **Difficulty spread:** roughly 40% easy, 40% medium, 20% harder/more niche per deck.
 - **No duplicates:** case-insensitive duplicates are forbidden within a deck and
   across the whole library.
-- **Length:** 40–50 words per deck once expanded. The automated test enforces a floor of
-  20 words per deck so content can be added incrementally without breaking the build.
+- **Length:** about 100 words per deck. The automated test enforces a floor of 90.
 
-### How an agent populates the content
+### Rudeboi exception
 
-1. Read this section and the current `data/decks.json`.
-2. For each existing deck, add original words until it has 40–50 entries; keep every
-   existing valid word unless replacing a mistake.
-3. Add the six new decks from the target table with 40–50 words each, using the exact
-   ids/names given. Keep the array ordered as in the table: starters first, then new
-   decks.
-4. Check the rules above: family-friendly, original, no duplicates anywhere in the
-   library, spelling and formatting consistent.
-5. Validate with:
+`rudeboi` is for adults. Its tone is **cheeky innuendo**: saucy-postcard and toilet humour,
+awkward dating, underwear, comic nudity, and alcohol are allowed. Still not allowed: strong
+swearing, explicit sex acts, drugs, slurs or jokes at a group's expense, non-consensual
+situations, anything involving minors, real people, or brands. All other rules apply. The
+"(18+)" in the name is the only warning; there is no age prompt.
+
+### How to change the content
+
+1. Read this section, `docs/MISTAKES.md`, and the current `data/decks.json`.
+2. Add or replace original words, keeping each deck at about 100 and keeping the array in
+   the order of the table above.
+3. Read every new entry against the rules. The test cannot spot brands, real people,
+   unsuitable allusions, near-duplicates, or obscure words.
+4. Validate with:
    ```sh
    cargo test
    cargo fmt --check
    cargo clippy --all-targets -- -D warnings
    ```
-   The unit test in `src/decks.rs` checks unique ids, non-empty unique words across the
-   whole library, non-empty names, and the 20-word floor.
-6. Spot-check the API with `cargo run` and `curl -s http://localhost:3000/api/decks`
-   (or the integration test in `tests/http.rs`).
-7. Content-only work should not change the frontend, server routes, or dependencies.
-   Update the status column in the table above if adding decks changes it.
-8. Commit example (Conventional Commits):
-   `feat(decks): expand built-in deck library to ten categories`
+   The unit test in `src/decks.rs` checks unique ids, non-empty names, words unique across
+   the whole library, a 90-word floor per deck, the 5-word limit, and basic formatting.
+5. Run the app and play a round with any changed deck.
+6. Content-only work should not change the frontend, server routes, or dependencies.
+   Update the table above if decks change, and log any mistakes in `docs/MISTAKES.md`.
 
 ## 5. Quality bar
 
