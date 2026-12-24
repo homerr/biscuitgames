@@ -45,7 +45,8 @@ Design goals:
 - Show best score for the selected deck + duration, and a short how-to-play guide.
 - Allow creating/deleting custom decks. Custom decks are stored in localStorage and
   require a name plus at least one word.
-- The footer links to the privacy and terms pages and shows the app version (see §5).
+- The footer has an optional tip link (a plain link that unlocks nothing; no widgets or
+  scripts), links to the privacy and terms pages, and shows the app version (see §5).
 - In iPhone Safari only, show a dismissible tip on adding the game to the home screen.
   Hide it in the installed app and for good once dismissed.
 

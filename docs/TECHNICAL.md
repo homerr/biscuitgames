@@ -41,6 +41,8 @@ docker build -t onmyhead .
 docker run -d --name onmyhead --restart unless-stopped -p 3000:3000 onmyhead
 ```
 
+Set `CONTACT_EMAIL` to show a contact address on the privacy and terms pages.
+
 For public hosting with Docker and a Cloudflare Tunnel, see
 [DEPLOYMENT.md](DEPLOYMENT.md).
 
@@ -76,6 +78,7 @@ JavaScript, `node --check web/app.js` checks its syntax if you have Node install
 | [`src/main.rs`](../src/main.rs) | Server bootstrap: `BIND_ADDR`, graceful shutdown |
 | [`src/lib.rs`](../src/lib.rs) | `app()` router and HTTP handlers; shared by `main` and tests |
 | [`src/decks.rs`](../src/decks.rs) | Built-in decks and the tests that validate them |
+| [`src/pages.rs`](../src/pages.rs) | Fills in the privacy and terms pages, including `CONTACT_EMAIL` |
 | [`src/assets.rs`](../src/assets.rs) | Compiles `web/` files into the binary |
 | [`data/decks.json`](../data/decks.json) | Built-in word lists, compiled into the server |
 | [`web/`](../web) | Mobile-first HTML/CSS/JS: game loop, tilt detection, custom decks |
@@ -84,6 +87,7 @@ JavaScript, `node --check web/app.js` checks its syntax if you have Node install
 | [`Dockerfile`](../Dockerfile) | Multi-stage release container |
 | [`docs/PRODUCT_SPEC.md`](PRODUCT_SPEC.md) | Gameplay contract, deck library, content rules |
 | [`docs/DEPLOYMENT.md`](DEPLOYMENT.md) | Docker + Cloudflare Tunnel deployment |
+| [`docs/HANDOFF.md`](HANDOFF.md) | Where things stand and what is left to do |
 | [`docs/MISTAKES.md`](MISTAKES.md) | Log of past mistakes and lessons |
 | [`CHANGELOG.md`](../CHANGELOG.md) | What changed in each version |
 

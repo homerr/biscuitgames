@@ -139,6 +139,7 @@ async fn privacy_and_terms_are_linked_and_served() {
         .unwrap();
     let home = String::from_utf8_lossy(&home);
 
+    assert!(home.contains(r#"href="https://buymeacoffee.com/captainhomer""#));
     for uri in ["/privacy", "/terms"] {
         assert!(home.contains(&format!(r#"href="{uri}""#)), "{uri}");
         let response = get(uri).await;

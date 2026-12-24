@@ -27,6 +27,9 @@ adverts, a subscription, an account, or payment to unlock the animals. So this o
 of that. Every deck is there from the start, and the only thing spoiling your round should
 be your friends being useless at clues.
 
+If it makes your evening and you fancy it, you can [buy me a beer](https://buymeacoffee.com/captainhomer).
+It unlocks absolutely nothing.
+
 ## The decks
 
 There are 12 built-in decks of 100 words each:

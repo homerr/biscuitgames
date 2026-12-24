@@ -3,6 +3,11 @@
 Newest first. The top entry must match the version in `Cargo.toml` (a test checks this).
 See `docs/PRODUCT_SPEC.md` §5 for when to bump which number.
 
+## 0.5.0 (2026-12-24)
+
+- An optional "Buy me a beer" link at the bottom of the menu. Tips unlock nothing. The
+  privacy and terms pages explain what happens when you use it.
+
 ## 0.4.0 (2026-12-24)
 
 - New privacy and terms of use pages, linked from the bottom of the menu. They work offline

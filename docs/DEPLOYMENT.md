@@ -39,6 +39,7 @@ server will not start with anything else, and warns if it is unset.
 If you host your own copy, **review both pages before making it public**. They describe
 this copy's setup: one private individual in the UK, served through Cloudflare, with no
 request logs. Edit `web/privacy.html` and `web/terms.html` to match yours, then rebuild.
+Change or remove the tip link in `web/index.html` too, or tips go to the original author.
 
 ## Cloudflare Tunnel
 
