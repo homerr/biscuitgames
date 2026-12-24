@@ -32,11 +32,24 @@ mod tests {
         for deck in &decks {
             assert!(ids.insert(&deck.id), "duplicate deck id {}", deck.id);
             assert!(!deck.name.trim().is_empty());
-            assert!(deck.words.len() >= 20, "{} needs enough words", deck.id);
+            assert!(deck.words.len() >= 90, "{} needs enough words", deck.id);
 
             for word in &deck.words {
-                let word = word.trim();
                 assert!(!word.is_empty(), "{} has an empty word", deck.id);
+                assert_eq!(word, word.trim(), "untrimmed word in {}", deck.id);
+                assert!(
+                    word.split_whitespace().count() <= 5,
+                    "{word:?} in {} is longer than 5 words",
+                    deck.id
+                );
+                assert!(
+                    word.starts_with(char::is_uppercase)
+                        && word
+                            .chars()
+                            .all(|c| c.is_alphabetic() || matches!(c, ' ' | '-' | '\'')),
+                    "{word:?} in {} breaks the formatting rules",
+                    deck.id
+                );
                 assert!(
                     seen_words.insert(word.to_lowercase()),
                     "duplicate word {word:?} (in or across decks; saw in {})",
