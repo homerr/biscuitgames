@@ -22,6 +22,24 @@ curl http://127.0.0.1:3000/api/health
 - No volumes or database are needed; scores and custom decks live in each phone's
   browser localStorage.
 
+## Contact address and legal pages
+
+Set `CONTACT_EMAIL` to the address to show on `/privacy` and `/terms`. It is read at
+startup, so restart after changing it. It is shown publicly, so use an address you are
+happy for anyone to see.
+
+```sh
+CONTACT_EMAIL=hello@example.com docker compose up -d --build
+```
+
+Compose also reads it from a `.env` file, which git and Docker ignore. With `docker run`,
+add `-e CONTACT_EMAIL=hello@example.com`. Only a plain `name@example.com` is accepted: the
+server will not start with anything else, and warns if it is unset.
+
+If you host your own copy, **review both pages before making it public**. They describe
+this copy's setup: one private individual in the UK, served through Cloudflare, with no
+request logs. Edit `web/privacy.html` and `web/terms.html` to match yours, then rebuild.
+
 ## Cloudflare Tunnel
 
 ### Quick tunnel (temporary URL)

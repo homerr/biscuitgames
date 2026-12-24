@@ -3,6 +3,13 @@
 Newest first. The top entry must match the version in `Cargo.toml` (a test checks this).
 See `docs/PRODUCT_SPEC.md` §5 for when to bump which number.
 
+## 0.4.0 (2026-12-24)
+
+- New privacy and terms of use pages, linked from the bottom of the menu. They work offline
+  too.
+- Whoever hosts the game can show a contact address on those pages by setting
+  `CONTACT_EMAIL`.
+
 ## 0.3.1 (2026-12-24)
 
 - Tighter security for running on the public internet: every response now tells the browser

@@ -3,16 +3,19 @@
 
 pub mod assets;
 pub mod decks;
+pub mod pages;
 
 use std::sync::LazyLock;
 
 use axum::{
     Router,
+    body::Bytes,
     http::{HeaderName, HeaderValue, StatusCode, header},
     middleware::map_response,
     response::{Html, IntoResponse, Response},
-    routing::get,
+    routing::{MethodRouter, get},
 };
+use pages::ContactEmail;
 
 /// `Cargo.toml` version; debug builds (`cargo run`) are marked `-dev` so they
 /// can't be mistaken for a release build such as the Docker image.
@@ -53,9 +56,11 @@ const SECURITY_HEADERS: [(HeaderName, &str); 5] = [
     ),
 ];
 
-pub fn app() -> Router {
+pub fn app(contact: Option<&ContactEmail>) -> Router {
     Router::new()
         .route("/", get(index))
+        .route("/privacy", page(assets::PRIVACY_HTML, contact))
+        .route("/terms", page(assets::TERMS_HTML, contact))
         .route("/styles.css", get(styles))
         .route("/app.js", get(app_script))
         .route("/sw.js", get(service_worker))
@@ -90,6 +95,12 @@ async fn index() -> impl IntoResponse {
         [(header::CACHE_CONTROL, "no-cache")],
         Html(INDEX_PAGE.as_str()),
     )
+}
+
+/// A privacy or terms page, filled in once when the router is built.
+fn page(template: &str, contact: Option<&ContactEmail>) -> MethodRouter {
+    let html = Bytes::from(pages::render(template, contact));
+    get(move || async move { ([(header::CACHE_CONTROL, "no-cache")], Html(html)) })
 }
 
 async fn styles() -> impl IntoResponse {

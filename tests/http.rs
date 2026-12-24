@@ -1,9 +1,10 @@
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode, header};
+use onmyhead::pages::{ContactEmail, render};
 use tower::ServiceExt;
 
 async fn get(uri: &str) -> axum::response::Response {
-    onmyhead::app()
+    onmyhead::app(None)
         .oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
         .await
         .unwrap()
@@ -11,7 +12,7 @@ async fn get(uri: &str) -> axum::response::Response {
 
 async fn send(method: Method, uri: &str) -> axum::response::Response {
     let request = Request::builder().method(method).uri(uri);
-    onmyhead::app()
+    onmyhead::app(None)
         .oneshot(request.body(Body::empty()).unwrap())
         .await
         .unwrap()
@@ -129,6 +130,71 @@ async fn index_shows_the_version() {
     assert!(html.contains(&format!(">v{}<", onmyhead::VERSION)));
     assert!(html.contains(&format!("/app.js?v={}", onmyhead::VERSION)));
     assert!(!html.contains("{{version}}"));
+}
+
+#[tokio::test]
+async fn privacy_and_terms_are_linked_and_served() {
+    let home = axum::body::to_bytes(get("/").await.into_body(), 64 * 1024)
+        .await
+        .unwrap();
+    let home = String::from_utf8_lossy(&home);
+
+    for uri in ["/privacy", "/terms"] {
+        assert!(home.contains(&format!(r#"href="{uri}""#)), "{uri}");
+        let response = get(uri).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers()[header::CONTENT_TYPE],
+            "text/html; charset=utf-8"
+        );
+        assert_secure(&response);
+        let body = axum::body::to_bytes(response.into_body(), 64 * 1024)
+            .await
+            .unwrap();
+        let html = String::from_utf8_lossy(&body);
+        assert!(!html.contains("{{"), "{uri}");
+        assert!(html.contains(r#"href="/""#), "{uri}");
+        assert!(html.contains("no contact address has been set up"), "{uri}");
+    }
+}
+
+#[test]
+fn contact_address_is_linked() {
+    let contact = ContactEmail::parse(" hello+game@mail.example.co.uk ").unwrap();
+    assert_eq!(
+        render("email {{contact}}.", contact.as_ref()),
+        "email <a href=\"mailto:hello+game@mail.example.co.uk\">\
+         hello+game@mail.example.co.uk</a>."
+    );
+}
+
+#[test]
+fn missing_contact_address_is_stated() {
+    for blank in ["", "  "] {
+        let contact = ContactEmail::parse(blank).unwrap();
+        assert!(contact.is_none());
+        assert!(render("email {{contact}}.", contact.as_ref()).contains("no contact address"));
+    }
+}
+
+#[test]
+fn unsafe_contact_addresses_are_rejected() {
+    for value in [
+        "<script>alert(1)</script>@example.com",
+        "a@example.com\"onclick=\"x",
+        "a@example.com?bcc=b@example.com",
+        "a@b@example.com",
+        "a b@example.com",
+        "{{version}}@example.com",
+        "@example.com",
+        "hello@",
+        "hello@localhost",
+        "hello@example..com",
+        "héllo@example.com",
+        "hello",
+    ] {
+        assert!(ContactEmail::parse(value).is_err(), "{value}");
+    }
 }
 
 #[test]

@@ -45,9 +45,18 @@ Design goals:
 - Show best score for the selected deck + duration, and a short how-to-play guide.
 - Allow creating/deleting custom decks. Custom decks are stored in localStorage and
   require a name plus at least one word.
-- Show the app version at the bottom (see §5).
+- The footer links to the privacy and terms pages and shows the app version (see §5).
 - In iPhone Safari only, show a dismissible tip on adding the game to the home screen.
   Hide it in the installed app and for good once dismissed.
+
+### Privacy and terms pages
+
+- `/privacy` and `/terms` are static pages with no script, linked from the home screen only.
+  Each has a "Back to the game" link at the top (the installed iPhone app has no back
+  button) and a link to the other page at the foot.
+- They show the `CONTACT_EMAIL` address of whoever hosts the copy, or say that none is set.
+- Both describe what the app stores and sends: update them, and their date, when that
+  changes.
 
 ### Home screen app and offline play
 
