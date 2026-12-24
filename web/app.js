@@ -20,6 +20,8 @@ const UPRIGHT_LIMIT_DEG = 30; // only calibrate with the screen near vertical
 const STUCK_RECALIBRATE_MS = 3000;
 const ACTION_DEBOUNCE_MS = 180;
 const COUNTDOWN_STEP_MS = 700;
+const URGENT_SECONDS = 10;
+const QUIT_HOLD_MS = 800;
 
 const $ = (selector) => document.querySelector(selector);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -67,11 +69,13 @@ const el = {
   customDeckWords: $("#custom-deck-words"),
   deleteDeck: $("#delete-deck"),
   countdownNumber: $("#countdown-number"),
+  timer: $("#timer"),
+  timerRing: $("#timer-ring"),
   timeLeft: $("#time-left"),
   score: $("#score"),
   word: $("#word"),
   feedback: $("#feedback"),
-  tapZones: document.querySelectorAll(".tap-zone"),
+  answerButtons: document.querySelectorAll(".answer"),
   resultScore: $("#result-score"),
   resultLabel: $("#result-label"),
   resultList: $("#result-list"),
@@ -179,13 +183,13 @@ function updateHomeDetails() {
 function updateMotionNote() {
   if (!("DeviceMotionEvent" in window)) {
     el.motionNote.textContent =
-      "Tilt controls aren't available in this browser — tap left for correct, right to skip.";
+      "Tilt controls aren't available in this browser — use the Correct and Skip buttons.";
   } else if (!window.isSecureContext) {
     el.motionNote.textContent =
-      "Tilt needs HTTPS (or localhost). Over plain HTTP, tap left = correct, right = skip.";
+      "Tilt needs HTTPS (or localhost). Over plain HTTP, use the Correct and Skip buttons.";
   } else {
     el.motionNote.textContent =
-      "Tilt down = correct, tilt up = skip. Tap zones also work.";
+      "Tilt down = correct, tilt up = skip. The on-screen buttons also work.";
   }
 }
 
@@ -336,6 +340,7 @@ const game = {
   endAt: 0,
   tickTimer: null,
   feedbackTimer: null,
+  quitTimer: null,
   lastActionAt: 0,
   active: false,
   wakeLock: null,
@@ -388,7 +393,7 @@ async function startRound() {
   const motionEnabled = await enableMotion();
   if (!motionEnabled) {
     el.motionNote.textContent =
-      "Motion access unavailable — use tap zones: left = correct, right = skip.";
+      "Motion access unavailable — use the Correct and Skip buttons.";
   }
   enterImmersive();
 
@@ -413,6 +418,7 @@ function beginPlay() {
   el.word.textContent = "";
   nextWord();
   updateHud();
+  updateRing(1);
 
   game.endAt = performance.now() + game.duration * 1000;
   clearInterval(game.tickTimer);
@@ -433,14 +439,20 @@ function nextWord() {
 
 function updateHud() {
   el.timeLeft.textContent = String(game.remaining);
-  el.timeLeft.classList.toggle("urgent", game.remaining <= 10);
+  el.timer.classList.toggle("urgent", game.remaining <= URGENT_SECONDS);
   el.score.textContent = String(game.score);
+}
+
+/** Draw the fraction (1 to 0) of the ring that is still left. */
+function updateRing(fraction) {
+  el.timerRing.style.strokeDashoffset = String(1 - fraction);
 }
 
 function tick() {
   if (!game.active) return;
   const msLeft = Math.max(0, game.endAt - performance.now());
   const secondsLeft = Math.ceil(msLeft / 1000);
+  updateRing(msLeft / (game.duration * 1000));
   if (secondsLeft !== game.remaining) {
     game.remaining = secondsLeft;
     updateHud();
@@ -472,17 +484,46 @@ function showFeedback(outcome) {
   }, 320);
 }
 
-function endRound() {
-  if (!game.active) return;
+/** Stop the active round's timers and effects, whatever screen comes next. */
+function stopRound() {
   game.active = false;
+  cancelQuitHold();
   clearInterval(game.tickTimer);
   game.tickTimer = null;
   clearTimeout(game.feedbackTimer);
   el.feedback.className = "feedback";
 
   leaveImmersive();
+}
+
+function endRound() {
+  if (!game.active) return;
+  stopRound();
   renderResults();
   showView($("#results-view"));
+}
+
+/** Abandon the round: no results and no best score. */
+function quitRound() {
+  if (!game.active) return;
+  stopRound();
+  showHome();
+}
+
+function showHome() {
+  updateHomeDetails();
+  showView($("#home-view"));
+}
+
+function startQuitHold() {
+  cancelQuitHold();
+  el.timer.classList.add("holding");
+  game.quitTimer = setTimeout(quitRound, QUIT_HOLD_MS);
+}
+
+function cancelQuitHold() {
+  clearTimeout(game.quitTimer);
+  el.timer.classList.remove("holding");
 }
 
 function renderResults() {
@@ -525,10 +566,7 @@ el.playAgain.addEventListener("click", () => {
   startRound();
 });
 
-el.backHome.addEventListener("click", () => {
-  updateHomeDetails();
-  showView($("#home-view"));
-});
+el.backHome.addEventListener("click", showHome);
 
 el.deckSelect.addEventListener("change", updateHomeDetails);
 el.durationSelect.addEventListener("change", updateHomeDetails);
@@ -576,12 +614,22 @@ el.deleteDeck.addEventListener("click", () => {
   renderDeckOptions();
 });
 
-for (const zone of el.tapZones) {
-  zone.addEventListener("pointerdown", (event) => {
+for (const button of el.answerButtons) {
+  button.addEventListener("pointerdown", (event) => {
     event.preventDefault();
-    recordAnswer(zone.dataset.action);
+    recordAnswer(button.dataset.action);
   });
 }
+
+el.timer.style.setProperty("--quit-hold", `${QUIT_HOLD_MS}ms`);
+el.timer.addEventListener("pointerdown", (event) => {
+  if (event.isPrimary && event.button === 0) startQuitHold();
+});
+for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
+  el.timer.addEventListener(type, cancelQuitHold);
+}
+// A long press would otherwise open the browser's context menu.
+el.timer.addEventListener("contextmenu", (event) => event.preventDefault());
 
 async function init() {
   try {

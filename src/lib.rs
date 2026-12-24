@@ -4,6 +4,8 @@
 pub mod assets;
 pub mod decks;
 
+use std::sync::LazyLock;
+
 use axum::{
     Json, Router,
     http::{StatusCode, header},
@@ -12,6 +14,19 @@ use axum::{
 };
 use serde::Serialize;
 use tower_http::trace::TraceLayer;
+
+/// `Cargo.toml` version; debug builds (`cargo run`) are marked `-dev` so they
+/// can't be mistaken for a release build such as the Docker image.
+pub const VERSION: &str = if cfg!(debug_assertions) {
+    concat!(env!("CARGO_PKG_VERSION"), "-dev")
+} else {
+    env!("CARGO_PKG_VERSION")
+};
+
+/// The version also goes in the asset URLs, so a cached script or stylesheet
+/// from an older version is never used with a newer page.
+static INDEX_PAGE: LazyLock<String> =
+    LazyLock::new(|| assets::INDEX_HTML.replace("{{version}}", VERSION));
 
 pub fn app() -> Router {
     Router::new()
@@ -25,7 +40,7 @@ pub fn app() -> Router {
 }
 
 async fn index() -> Html<&'static str> {
-    Html(assets::INDEX_HTML)
+    Html(INDEX_PAGE.as_str())
 }
 
 async fn styles() -> impl IntoResponse {

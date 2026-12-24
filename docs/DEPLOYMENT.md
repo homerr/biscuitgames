@@ -14,7 +14,7 @@ curl http://127.0.0.1:3000/api/health
 
 - The container listens on `0.0.0.0:3000` via `BIND_ADDR` (set in the Dockerfile).
 - Binding the host port to `127.0.0.1` keeps it off the LAN when Cloudflare handles
-  public access. Use `-p 3000:3000` only if you also want direct LAN access (tap
+  public access. Use `-p 3000:3000` only if you also want direct LAN access (button
   fallback only, no tilt over HTTP).
 - No volumes or database are needed; scores and custom decks live in each phone's
   browser localStorage.
@@ -60,5 +60,5 @@ service (`sudo cloudflared service install` with the config in `/etc/cloudflared
 
 - HTTPS terminates at Cloudflare; the Rust app serves plain HTTP internally.
 - Tilt controls only work on HTTPS origins (or `localhost`). Opening the server via
-  `http://<lan-ip>:3000` falls back to tap zones.
+  `http://<lan-ip>:3000` falls back to on-screen buttons.
 - Health check endpoint: `GET /api/health` → `{"status":"ok"}`.

@@ -1,6 +1,6 @@
 use std::net::SocketAddr;
 
-use onmyhead::app;
+use onmyhead::{VERSION, app};
 use tracing_subscriber::{EnvFilter, fmt};
 
 #[tokio::main]
@@ -17,7 +17,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .parse()?;
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
-    tracing::info!("On My Head listening on http://{addr}");
+    tracing::info!("On My Head v{VERSION} listening on http://{addr}");
 
     axum::serve(listener, app())
         .with_graceful_shutdown(shutdown_signal())

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#111318" />
     <title>On My Head</title>
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/styles.css?v={{version}}" />
   </head>
   <body>
     <main>
@@ -74,9 +74,12 @@
               <li>Hold the phone flat on your forehead, screen facing the others.</li>
               <li>Your friends see the word and shout clues — no saying the word!</li>
               <li>Nod down when you guess it, or up to skip.</li>
-              <li>No motion access? Tap the left half for correct, right half to skip.</li>
+              <li>No motion access? Use the Correct and Skip buttons below the word.</li>
+              <li>To end a round early, press and hold the timer.</li>
             </ol>
           </details>
+
+          <p id="app-version" class="version">v{{version}}</p>
         </div>
       </section>
 
@@ -92,16 +95,25 @@
       <!-- Active round -->
       <section id="play-view" class="screen play" hidden>
         <div class="play-hud">
-          <span id="time-left">60</span>
+          <button
+            id="timer"
+            type="button"
+            class="timer"
+            aria-label="Round timer: press and hold to end the round"
+          >
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle class="timer-track" cx="50" cy="50" r="46" />
+              <circle id="timer-ring" class="timer-ring" cx="50" cy="50" r="46" pathLength="1" />
+            </svg>
+            <span id="time-left">60</span>
+          </button>
           <span id="score">0</span>
         </div>
         <div id="word" class="word"></div>
-        <button class="tap-zone tap-correct" data-action="correct" type="button">
-          <span>Correct</span>
-        </button>
-        <button class="tap-zone tap-skip" data-action="skip" type="button">
-          <span>Skip</span>
-        </button>
+        <div class="answer-bar">
+          <button class="answer answer-correct" data-action="correct" type="button">Correct</button>
+          <button class="answer answer-skip" data-action="skip" type="button">Skip</button>
+        </div>
         <div id="feedback" class="feedback" aria-hidden="true"></div>
       </section>
 
@@ -119,6 +131,6 @@
         </div>
       </section>
     </main>
-    <script src="/app.js" defer></script>
+    <script src="/app.js?v={{version}}" defer></script>
   </body>
 </html>

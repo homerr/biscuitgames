@@ -22,7 +22,7 @@ Design goals:
 **In scope**
 
 - Single-phone game loop: setup, countdown, timed round, results.
-- Tilt controls with tap-zone fallback.
+- Tilt controls with on-screen button fallback.
 - Built-in decks served by `/api/decks`, plus browser-local custom decks.
 - Per-device best scores in localStorage.
 - Deployment behind HTTPS (Docker + Cloudflare Tunnel); see `docs/DEPLOYMENT.md`.
@@ -44,6 +44,7 @@ Design goals:
 - Show best score for the selected deck + duration, and a short how-to-play guide.
 - Allow creating/deleting custom decks. Custom decks are stored in localStorage and
   require a name plus at least one word.
+- Show the app version at the bottom (see §5).
 
 ### Countdown
 
@@ -62,7 +63,12 @@ Design goals:
 - Correct increments the score; skip does not. Each word appears in the results review
   in reverse chronological order with its outcome.
 - Timer uses an absolute `performance.now()` deadline so backgrounding does not pause
-  it. Show urgency in the last 10 seconds.
+  it.
+- The timer is a ring around the seconds left, draining in proportion to the time. For
+  the last 10 seconds it turns red and beats (red only with reduced motion enabled).
+- Pressing and holding the timer for 800 ms abandons the round and returns to the setup
+  screen, with no results and no best score. The circle fills while held; letting go
+  early cancels and the round carries on.
 - Tilt uses `DeviceMotionEvent.accelerationIncludingGravity.z` (screen-normal gravity)
   relative to the calibrated baseline: delta beyond 35° for 100 ms triggers, returning
   within 12° re-arms, with a 650 ms cooldown. Negative delta (screen normal dipping
@@ -71,7 +77,9 @@ Design goals:
   where available, so bumps do not count as tilts.
 - The baseline follows the resting position whenever the phone is steady. After an
   answer it is held until the phone returns to neutral, or for 3 s if it never does.
-- Tap fallback: left half = correct, right half = skip, 180 ms debounce. Always active.
+- Button fallback: a bar along the bottom, split 50/50 with 1px lines above and between.
+  Correct (green tint) is on the left, Skip (red tint) on the right. 180 ms debounce.
+  Always active; tapping elsewhere does not answer.
 
 ### Results
 
@@ -178,10 +186,30 @@ situations, anything involving minors, real people, or brands. All other rules a
 6. Content-only work should not change the frontend, server routes, or dependencies.
    Update the table above if decks change, and log any mistakes in `docs/MISTAKES.md`.
 
-## 5. Quality bar
+## 5. Versioning
+
+[Semantic Versioning](https://semver.org), with `version` in `Cargo.toml` as the only
+source. The setup screen shows it as `v0.2.0` in release builds (including Docker) and
+`v0.2.0-dev` in debug builds (`cargo run`), so a deployed copy and one in development are
+easy to tell apart. It is also in the script and stylesheet URLs, so caches cannot mix
+versions.
+
+Every commit that changes what users get bumps the version once:
+
+- **Patch** (0.2.0 → 0.2.1): bug fixes, small visual tweaks, deck word changes.
+- **Minor** (0.2.1 → 0.3.0): new or changed features, controls or decks.
+- **Major**: 1.0.0 when the owner calls it stable; after that, changes that break saved
+  scores or custom decks.
+
+Docs, tests and refactors alone need no bump. To bump: edit `Cargo.toml`, add the matching
+entry at the top of `CHANGELOG.md`, and run `cargo test`, which updates `Cargo.lock` and
+fails if the two versions differ.
+
+## 6. Quality bar
 
 - `cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test` passes.
 - `node --check web/app.js` passes after JS changes.
+- The version and `CHANGELOG.md` are updated with every user-facing change (§5).
 - The app remains a single self-contained server binary; `docker build` succeeds and
   serves `/api/health`.
 - No new runtime dependencies without a clear need; browser-side state only unless the

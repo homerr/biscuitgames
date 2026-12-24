@@ -59,6 +59,32 @@ async fn index_is_served_as_html() {
 }
 
 #[tokio::test]
+async fn index_shows_the_version() {
+    let body = axum::body::to_bytes(get("/").await.into_body(), 64 * 1024)
+        .await
+        .unwrap();
+    let html = String::from_utf8_lossy(&body);
+
+    assert!(html.contains(&format!(">v{}<", onmyhead::VERSION)));
+    assert!(html.contains(&format!("/app.js?v={}", onmyhead::VERSION)));
+    assert!(!html.contains("{{version}}"));
+}
+
+#[test]
+fn changelog_starts_with_the_current_version() {
+    let latest = include_str!("../CHANGELOG.md")
+        .lines()
+        .find_map(|line| line.strip_prefix("## "))
+        .expect("CHANGELOG.md needs a version heading");
+
+    assert_eq!(
+        latest.split_whitespace().next(),
+        Some(env!("CARGO_PKG_VERSION")),
+        "Cargo.toml and the newest CHANGELOG.md entry must match"
+    );
+}
+
+#[tokio::test]
 async fn app_script_and_styles_are_served() {
     let script = get("/app.js").await;
     assert_eq!(script.status(), StatusCode::OK);

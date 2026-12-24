@@ -8,6 +8,7 @@
   --accent: #f4f5f7;
   --ok: #4ade80;
   --skip: #f87171;
+  --bar-line: rgba(255, 255, 255, 0.3);
 }
 
 * {
@@ -199,37 +200,131 @@ button {
   letter-spacing: -0.04em;
 }
 
+.version {
+  margin: 1.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Active round fills the screen; the player holding the phone sees none of it. */
 .screen.play {
   position: relative;
-  justify-content: center;
+  height: 100dvh;
   padding: 0;
   overflow: hidden;
+  -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .play-hud {
   position: absolute;
-  inset: max(0.9rem, env(safe-area-inset-top)) 1.1rem auto;
+  inset: max(0.9rem, env(safe-area-inset-top))
+    max(1.1rem, env(safe-area-inset-right)) auto
+    max(1.1rem, env(safe-area-inset-left));
   z-index: 4;
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  font-size: clamp(1.1rem, 4vw, 1.7rem);
+  font-size: clamp(1.5rem, 5vw, 2rem);
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
   pointer-events: none;
 }
 
-.play-hud .urgent {
+/* Ring drains with the time left; press and hold to end the round. */
+.timer {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 4.75rem;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.timer svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.timer circle {
+  fill: none;
+  stroke-width: 8;
+}
+
+.timer-track {
+  stroke: var(--border);
+}
+
+.timer-ring {
+  stroke: currentColor;
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset 0.1s linear;
+}
+
+.timer span {
+  position: relative;
+}
+
+/* Fills the circle while it is held, so it is clear something is happening. */
+.timer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(248, 113, 113, 0.45);
+  transform: scale(0);
+}
+
+.timer.holding::before {
+  transform: scale(1);
+  transition: transform var(--quit-hold) linear;
+}
+
+.timer.urgent {
   color: var(--skip);
+  animation: heartbeat 1s ease-in-out infinite;
+}
+
+@keyframes heartbeat {
+  0%,
+  50%,
+  100% {
+    transform: scale(1);
+  }
+  15%,
+  40% {
+    transform: scale(1.18);
+  }
+  27% {
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timer.urgent {
+    animation: none;
+  }
 }
 
 .word {
-  z-index: 2;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 0;
   max-width: 100%;
   padding: 0 1rem;
   text-align: center;
-  font-size: clamp(2.8rem, 16vw, 10rem);
+  font-size: clamp(2.8rem, min(16vw, 28vh), 10rem);
   font-weight: 800;
   line-height: 1.02;
   letter-spacing: -0.03em;
@@ -237,32 +332,40 @@ button {
   pointer-events: none;
 }
 
-.tap-zone {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 3;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  width: 50%;
-  padding-bottom: max(1.1rem, env(safe-area-inset-bottom));
+/* Sideways phones: keep long phrases clear of the timer, score and answer bar. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .word {
+    padding: 0 calc(6.5rem + max(env(safe-area-inset-left), env(safe-area-inset-right)));
+    font-size: min(13vw, 24vh);
+  }
+}
+
+.answer-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  border-top: 1px solid var(--bar-line);
+}
+
+.answer {
+  min-height: 4.75rem;
+  padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom));
   border: 0;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.16);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  border-radius: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
   touch-action: manipulation;
 }
 
-.tap-correct {
-  left: 0;
+.answer-correct {
+  background: rgba(74, 222, 128, 0.2);
+  color: var(--ok);
 }
 
-.tap-skip {
-  right: 0;
+.answer-skip {
+  border-left: 1px solid var(--bar-line);
+  background: rgba(248, 113, 113, 0.2);
+  color: var(--skip);
 }
 
 .feedback {

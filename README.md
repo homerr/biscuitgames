@@ -12,9 +12,12 @@ No app installs, no accounts — just a browser.
 2. Pick a deck and round length, then press **Start round**.
 3. Hold the phone flat on your forehead, screen facing your friends.
 4. Nod **down** for a correct guess or **up** to skip. If motion access isn't
-   available, tap the left half of the screen for correct or the right half to skip.
+   available, use the **Correct** and **Skip** buttons along the bottom.
 5. After the timer ends you get a score, a word-by-word review, and a best score saved
-   in the browser.
+   in the browser. To stop early, press and hold the timer.
+
+The version is shown at the bottom of the menu; `-dev` marks a local `cargo run` build.
+See [`CHANGELOG.md`](CHANGELOG.md) for what changed.
 
 There are 12 built-in decks of 100 words each: Animals, Food & Drink, Everyday Actions,
 Places, Sports & Hobbies, Music & Instruments, Jobs & Roles, Nature & Outdoors, Household
@@ -49,7 +52,7 @@ notes.
 
 Mobile browsers only expose motion sensors in a secure context. `http://localhost` is
 secure, but a phone visiting `http://<your-computer-ip>:3000` is not — there the game
-falls back to tap zones. To use tilt on real phones, serve the app over HTTPS (for
+falls back to on-screen buttons. To use tilt on real phones, serve the app over HTTPS (for
 example behind Caddy, a reverse proxy with a trusted certificate, or a private HTTPS
 network such as Tailscale). Many phones also require the page to ask permission for
 motion sensors; the game prompts for this when you tap **Start round**.
@@ -93,6 +96,7 @@ Run one test with `cargo test health_reports_ok` (see `tests/http.rs`).
 | `web/` | Plain mobile-first HTML/CSS/JS — game loop, tilt detection, custom decks |
 | `tests/http.rs` | Integration tests calling the router in-process |
 | `docs/PRODUCT_SPEC.md` | Gameplay contract, deck library, content rules |
+| `CHANGELOG.md` | What changed in each version |
 | `docs/MISTAKES.md` | Log of past mistakes and lessons |
 | `docs/DEPLOYMENT.md` | Docker + Cloudflare Tunnel deployment |
 | `Dockerfile` | Multi-stage release container |
