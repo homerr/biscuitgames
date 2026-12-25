@@ -83,6 +83,9 @@ Then open <http://localhost:8788>.
 curl -sI https://biscuitgames.uk/onmyhead/ | grep -i content-security
 curl -sI https://biscuitgames.uk/onmyhead/manifest.webmanifest | grep -i content-type
 curl -s https://biscuitgames.uk/onmyhead/ | grep 'app-version'
+# Both should answer 301 with location: https://biscuitgames.uk/onmyhead/
+curl -sI https://www.biscuitgames.uk/onmyhead/ | grep -iE '^(HTTP|location)'
+curl -sI https://biscuitgames.pages.dev/onmyhead/ | grep -iE '^(HTTP|location)'
 ```
 
 On a phone: play two rounds with tilt, add the game to the home screen, then open it in
