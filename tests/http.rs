@@ -3,6 +3,12 @@ use axum::http::{Method, Request, StatusCode, header};
 use onmyhead::pages::{ContactEmail, render};
 use tower::ServiceExt;
 
+/// The game is served at `/` here, while on Cloudflare Pages it lives in a subfolder. Entries in
+/// the shipped files are relative, so resolve them against `/` the way a browser would.
+fn resolve(entry: &str) -> String {
+    format!("/{}", entry.strip_prefix("./").unwrap_or(entry))
+}
+
 async fn get(uri: &str) -> axum::response::Response {
     onmyhead::app(None)
         .oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
@@ -44,7 +50,7 @@ async fn every_response_has_security_headers() {
         "/",
         "/app.js",
         "/sw.js",
-        "/api/decks",
+        "/decks.json",
         "/api/health",
         "/nope",
     ] {
@@ -55,7 +61,7 @@ async fn every_response_has_security_headers() {
 #[tokio::test]
 async fn only_get_and_head_are_accepted() {
     for method in [Method::POST, Method::PUT, Method::PATCH, Method::DELETE] {
-        for uri in ["/", "/app.js", "/api/decks", "/api/health"] {
+        for uri in ["/", "/app.js", "/decks.json", "/api/health"] {
             let response = send(method.clone(), uri).await;
             assert_eq!(
                 response.status(),
@@ -83,7 +89,7 @@ async fn health_reports_ok() {
 
 #[tokio::test]
 async fn decks_returns_builtin_decks() {
-    let response = get("/api/decks").await;
+    let response = get("/decks.json").await;
 
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(
@@ -93,7 +99,7 @@ async fn decks_returns_builtin_decks() {
     let body = axum::body::to_bytes(response.into_body(), 64 * 1024)
         .await
         .unwrap();
-    assert_eq!(&body[..], include_bytes!("../data/decks.json"));
+    assert_eq!(&body[..], include_bytes!("../public/onmyhead/decks.json"));
     let decks: serde_json::Value = serde_json::from_slice(&body).unwrap();
     let first = &decks[0];
     assert!(first["id"].is_string());
@@ -128,7 +134,7 @@ async fn index_shows_the_version() {
     let html = String::from_utf8_lossy(&body);
 
     assert!(html.contains(&format!(">v{}<", onmyhead::VERSION)));
-    assert!(html.contains(&format!("/app.js?v={}", onmyhead::VERSION)));
+    assert!(html.contains(&format!("app.js?v={}", onmyhead::VERSION)));
     assert!(!html.contains("{{version}}"));
 }
 
@@ -141,7 +147,8 @@ async fn privacy_and_terms_are_linked_and_served() {
 
     assert!(home.contains(r#"href="https://buymeacoffee.com/captainhomer""#));
     for uri in ["/privacy", "/terms"] {
-        assert!(home.contains(&format!(r#"href="{uri}""#)), "{uri}");
+        let href = uri.trim_start_matches('/');
+        assert!(home.contains(&format!(r#"href="{href}""#)), "{uri}");
         let response = get(uri).await;
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(
@@ -154,7 +161,7 @@ async fn privacy_and_terms_are_linked_and_served() {
             .unwrap();
         let html = String::from_utf8_lossy(&body);
         assert!(!html.contains("{{"), "{uri}");
-        assert!(html.contains(r#"href="/""#), "{uri}");
+        assert!(html.contains(r#"href="./""#), "{uri}");
         assert!(html.contains("no contact address has been set up"), "{uri}");
     }
 }
@@ -242,7 +249,7 @@ async fn manifest_icons_exist() {
     let manifest: serde_json::Value = serde_json::from_slice(&body).unwrap();
 
     for icon in manifest["icons"].as_array().unwrap() {
-        let response = get(icon["src"].as_str().unwrap()).await;
+        let response = get(&resolve(icon["src"].as_str().unwrap())).await;
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(
             response.headers().get(header::CONTENT_TYPE).unwrap(),
@@ -270,10 +277,39 @@ async fn service_worker_only_saves_files_that_exist() {
         .lines()
         .filter_map(|line| line.trim().strip_prefix('"')?.strip_suffix("\","))
         .collect();
-    assert!(files.contains(&"/"));
+    assert!(files.contains(&"./"));
     for file in files {
-        assert_eq!(get(file).await.status(), StatusCode::OK, "{file}");
+        let response = get(&resolve(file)).await;
+        assert_eq!(response.status(), StatusCode::OK, "{file}");
     }
+}
+
+/// Cloudflare Pages sends these headers from `public/_headers`. Each one must match what the
+/// server sends, or the static copy would be less strict than the Rust server.
+#[tokio::test]
+async fn pages_headers_match_the_server() {
+    let served = get("/").await;
+    let mut checked = 0;
+    for line in include_str!("../public/_headers").lines() {
+        let Some((name, value)) = line.trim().split_once(':') else {
+            continue;
+        };
+        let (name, value) = (name.trim(), value.trim());
+        if let Some(sent) = served.headers().get(name) {
+            assert_eq!(
+                sent.to_str().unwrap(),
+                value,
+                "{name} differs from the server"
+            );
+            checked += 1;
+        }
+    }
+    assert_eq!(
+        checked, 5,
+        "public/_headers must list all five security headers"
+    );
+    let file = include_str!("../public/_headers");
+    assert!(file.contains("Strict-Transport-Security: max-age=31536000"));
 }
 
 #[tokio::test]

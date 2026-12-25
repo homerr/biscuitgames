@@ -23,9 +23,9 @@ Design goals:
 
 - Single-phone game loop: setup, countdown, timed round, results.
 - Tilt controls with on-screen button fallback.
-- Built-in decks served by `/api/decks`, plus browser-local custom decks.
+- Built-in decks served as `decks.json`, plus browser-local custom decks.
 - Per-device best scores in localStorage.
-- Deployment behind HTTPS (Docker + Cloudflare Tunnel); see `docs/DEPLOYMENT.md`.
+- Deployment behind HTTPS (Cloudflare Pages, or Docker + Cloudflare Tunnel); see `docs/DEPLOYMENT.md`.
 
 **Out of scope unless explicitly requested**
 
@@ -59,12 +59,20 @@ Design goals:
 - Both describe what the app stores and sends: update them, and their date, when that
   changes.
 
+### Landing page
+
+- `public/index.html` is the Biscuit Games home page at biscuitgames.uk, with one link per
+  game and no script. The game lives at `/onmyhead/`; its service worker and manifest cover
+  only that folder, so games cannot interfere with each other's offline copies.
+- Do not move the game to another address once live: saved scores and custom decks belong to
+  the domain and installed copies point at the old address.
+
 ### Home screen app and offline play
 
-- The game can be installed as a standalone web app (`web/manifest.webmanifest`). This is
+- The game can be installed as a standalone web app (`public/onmyhead/manifest.webmanifest`). This is
   optional: everything must keep working in a normal browser tab. On iPhone it is the only
   way to lose the browser's bars, as Safari has no fullscreen for pages there.
-- `web/sw.js` saves one complete copy per version. The page and decks come from the network
+- `public/onmyhead/sw.js` saves one complete copy per version. The page and decks come from the network
   first, with the saved copy used when offline, on a 5xx, or after 3 s. Versioned files come
   from the saved copy first. It needs HTTPS or localhost.
 - `-dev` builds do not register the service worker; test offline play with
@@ -148,7 +156,7 @@ games. All decks are family-friendly except `rudeboi`.
 
 ### Data format
 
-All built-in decks live in a single JSON array in `data/decks.json`:
+All built-in decks live in a single JSON array in `public/onmyhead/decks.json`:
 
 ```json
 [
@@ -199,7 +207,7 @@ situations, anything involving minors, real people, or brands. All other rules a
 
 ### How to change the content
 
-1. Read this section, `docs/MISTAKES.md`, and the current `data/decks.json`.
+1. Read this section, `docs/MISTAKES.md`, and the current `public/onmyhead/decks.json`.
 2. Add or replace original words, keeping each deck at about 100 and keeping the array in
    the order of the table above.
 3. Read every new entry against the rules. The test cannot spot brands, real people,
@@ -238,7 +246,7 @@ fails if the two versions differ.
 ## 6. Quality bar
 
 - `cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test` passes.
-- `node --check web/app.js` passes after JS changes.
+- `node --check public/onmyhead/app.js` passes after JS changes.
 - The version and `CHANGELOG.md` are updated with every user-facing change (§5).
 - Every response carries the security headers in `src/lib.rs`. The Content-Security-Policy
   forbids inline script and style and anything from another site.

@@ -23,7 +23,10 @@ BIND_ADDR=127.0.0.1:8080 cargo run
 ```
 
 Frontend files and decks are embedded at compile time, so restart `cargo run` after editing
-anything in `web/` or `data/decks.json`.
+anything in `public/onmyhead/`.
+
+The Rust server only serves the game. To preview the whole static site, landing page
+included, see [DEPLOYMENT.md](DEPLOYMENT.md#preview-it-locally).
 
 ## Docker
 
@@ -69,7 +72,7 @@ cargo test
 ```
 
 Run one test with `cargo test health_reports_ok` (see `tests/http.rs`). After editing the
-JavaScript, `node --check web/app.js` checks its syntax if you have Node installed.
+JavaScript, `node --check public/onmyhead/app.js` checks its syntax if you have Node installed.
 
 ## Project layout
 
@@ -79,21 +82,23 @@ JavaScript, `node --check web/app.js` checks its syntax if you have Node install
 | [`src/lib.rs`](../src/lib.rs) | `app()` router and HTTP handlers; shared by `main` and tests |
 | [`src/decks.rs`](../src/decks.rs) | Built-in decks and the tests that validate them |
 | [`src/pages.rs`](../src/pages.rs) | Fills in the privacy and terms pages, including `CONTACT_EMAIL` |
-| [`src/assets.rs`](../src/assets.rs) | Compiles `web/` files into the binary |
-| [`data/decks.json`](../data/decks.json) | Built-in word lists, compiled into the server |
-| [`web/`](../web) | Mobile-first HTML/CSS/JS: game loop, tilt detection, custom decks |
-| `web/sw.js`, `web/manifest.webmanifest`, `web/icons/` | Home screen app and offline play |
+| [`src/assets.rs`](../src/assets.rs) | Compiles `public/onmyhead/` files into the binary |
+| [`public/`](../public) | The whole public site: landing page, `404.html` and `_headers` for Cloudflare Pages |
+| [`public/onmyhead/decks.json`](../public/onmyhead/decks.json) | Built-in word lists |
+| [`public/onmyhead/`](../public/onmyhead) | Mobile-first HTML/CSS/JS: game loop, tilt detection, custom decks |
+| `sw.js`, `manifest.webmanifest`, `icons/` in there | Home screen app and offline play |
+| [`scripts/`](../scripts) | Build and publish the static site |
 | [`tests/http.rs`](../tests/http.rs) | Integration tests calling the router in-process |
 | [`Dockerfile`](../Dockerfile) | Multi-stage release container |
 | [`docs/PRODUCT_SPEC.md`](PRODUCT_SPEC.md) | Gameplay contract, deck library, content rules |
-| [`docs/DEPLOYMENT.md`](DEPLOYMENT.md) | Docker + Cloudflare Tunnel deployment |
+| [`docs/DEPLOYMENT.md`](DEPLOYMENT.md) | Cloudflare Pages, or Docker + Cloudflare Tunnel |
 | [`docs/HANDOFF.md`](HANDOFF.md) | Where things stand and what is left to do |
 | [`docs/MISTAKES.md`](MISTAKES.md) | Log of past mistakes and lessons |
 | [`CHANGELOG.md`](../CHANGELOG.md) | What changed in each version |
 
 ## Decks
 
-Built-in decks live in `data/decks.json`; the data format and content rules are in
+Built-in decks live in `public/onmyhead/decks.json`; the data format and content rules are in
 [PRODUCT_SPEC.md §4](PRODUCT_SPEC.md#4-built-in-deck-library). Custom decks are stored only
 in the browser's local storage.
 

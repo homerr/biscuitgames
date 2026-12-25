@@ -583,7 +583,7 @@ function showInstallTip() {
 function registerServiceWorker() {
   // Not in `cargo run` builds: it would keep answering on localhost afterwards.
   if (el.appVersion.textContent.endsWith("-dev")) return;
-  ignoreFailure(() => navigator.serviceWorker?.register("/sw.js"));
+  ignoreFailure(() => navigator.serviceWorker?.register("sw.js"));
 }
 
 // ---------------------------------------------------------------------------
@@ -678,7 +678,7 @@ async function init() {
   showInstallTip();
   registerServiceWorker();
   try {
-    const response = await fetch("/api/decks");
+    const response = await fetch("decks.json");
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     builtinDecks = await response.json();
   } catch (error) {

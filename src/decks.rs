@@ -1,6 +1,6 @@
-/// Built-in word lists from `data/decks.json`, compiled into the binary and served as they
-/// are. The tests below check them, so a malformed file never gets released.
-pub const JSON: &str = include_str!("../data/decks.json");
+/// Built-in word lists from `public/onmyhead/decks.json`, compiled into the binary and served
+/// as they are. The tests below check them, so a malformed file never gets released.
+pub const JSON: &str = include_str!("../public/onmyhead/decks.json");
 
 #[cfg(test)]
 mod tests {
@@ -17,7 +17,8 @@ mod tests {
 
     #[test]
     fn builtin_decks_are_well_formed() {
-        let decks: Vec<Deck> = serde_json::from_str(JSON).expect("data/decks.json must be valid");
+        let decks: Vec<Deck> =
+            serde_json::from_str(JSON).expect("public/onmyhead/decks.json must be valid");
         assert!(!decks.is_empty());
 
         let mut ids = HashSet::new();

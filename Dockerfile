@@ -3,8 +3,7 @@ WORKDIR /app
 
 COPY Cargo.toml Cargo.lock ./
 COPY src ./src
-COPY data ./data
-COPY web ./web
+COPY public ./public
 
 RUN cargo build --release --locked
 

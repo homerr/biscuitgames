@@ -1,8 +1,94 @@
 # Deployment
 
-The app is a single Rust binary with embedded frontend assets and decks. Run it in
-Docker and expose it through a Cloudflare Tunnel so phones reach it over HTTPS
-(required for tilt motion sensors).
+There are two ways to host the game. Both use the same files.
+
+| | Cloudflare Pages | Docker + Cloudflare Tunnel |
+| --- | --- | --- |
+| Serves | Landing page at `/`, game at `/onmyhead/` | Game only, at `/` |
+| Your own server | Not needed | Must stay on |
+| Used for | biscuitgames.uk | Self-hosting |
+
+Both give phones HTTPS, which tilt controls need.
+
+## Cloudflare Pages
+
+`public/` mirrors the live site. `scripts/build-site.sh` copies it to `dist/`, filling in the
+version and contact address, and `scripts/deploy-site.sh` builds and uploads it with
+Cloudflare's Wrangler. Pages cannot connect to a self-hosted Forgejo, so the code stays
+private and only `dist/` is uploaded.
+
+### One-time setup
+
+1. **Domain.** Add `biscuitgames.uk` as a site in Cloudflare and point the registrar's
+   nameservers at the two Cloudflare gives you.
+2. **Contact address.** Email Routing can forward, say, `hello@biscuitgames.uk` to your own
+   inbox, so your real address is not public.
+3. **API token.** Under My Profile → API Tokens, create a custom token with the single
+   permission Account → Cloudflare Pages → Edit. Note your account ID as well.
+4. **Project.** Create it once, from any machine with Node 22.19 or later:
+   ```sh
+   export CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=...
+   npx wrangler@4 pages project create biscuitgames --production-branch=main
+   ```
+   Or with Docker instead of Node:
+   ```sh
+   docker run --rm -e CLOUDFLARE_API_TOKEN -e CLOUDFLARE_ACCOUNT_ID node:24-bookworm \
+     npx --yes wrangler@4 pages project create biscuitgames --production-branch=main
+   ```
+5. **First deploy.** See below.
+6. **Connect the domain.** In Workers & Pages → `biscuitgames` → Custom domains, add
+   `biscuitgames.uk`. Do it there, not by adding a DNS record yourself, which gives a 522
+   error.
+7. **One address only.** In Bulk Redirects, send `www.biscuitgames.uk` and the project's
+   `pages.dev` address to `https://biscuitgames.uk` (301; preserve the query string and path
+   suffix, subpath matching). `www` also needs a proxied `A` record to `192.0.2.1`. Scores
+   and decks are kept per address, so people should only ever see one.
+8. **Zone settings.** Turn on Always Use HTTPS. Leave Web Analytics and Rocket Loader off:
+   the Content-Security-Policy blocks them.
+
+### Deploy from your machine
+
+```sh
+export CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... CONTACT_EMAIL=hello@biscuitgames.uk
+scripts/deploy-site.sh
+```
+
+It uses `npx` if you have Node, otherwise Docker. Set `PAGES_PROJECT` if the project is not
+called `biscuitgames`.
+
+### Deploy from Forgejo
+
+`.github/workflows/deploy.yml` runs the same script on every push to `main` that changes the
+site, or by hand from the Actions tab. It needs:
+
+- a registered Forgejo runner with the label `ubuntu-latest` that can run containers
+- in the repository's Settings → Actions, the secrets `CLOUDFLARE_API_TOKEN` and
+  `CLOUDFLARE_ACCOUNT_ID`, and the variable `CONTACT_EMAIL`
+
+Forgejo ignores `.github/workflows` if `.forgejo/workflows` exists, so keep them together.
+
+### Preview it locally
+
+```sh
+CONTACT_EMAIL=hello@example.com scripts/build-site.sh
+docker run --rm -it -p 127.0.0.1:8788:8788 -v "$PWD/dist:/site:ro" -w /tmp node:24-bookworm \
+  npx --yes wrangler@4 pages dev /site --ip 0.0.0.0
+```
+
+Then open <http://localhost:8788>.
+
+### Check it after a deploy
+
+```sh
+curl -sI https://biscuitgames.uk/onmyhead/ | grep -i content-security
+curl -sI https://biscuitgames.uk/onmyhead/manifest.webmanifest | grep -i content-type
+curl -s https://biscuitgames.uk/onmyhead/ | grep 'app-version'
+```
+
+On a phone: play two rounds with tilt, add the game to the home screen, then open it in
+aeroplane mode.
+
+To undo a bad release, use Rollback on an earlier production deployment in the Pages project.
 
 ## Docker
 
@@ -38,8 +124,8 @@ server will not start with anything else, and warns if it is unset.
 
 If you host your own copy, **review both pages before making it public**. They describe
 this copy's setup: one private individual in the UK, served through Cloudflare, with no
-request logs. Edit `web/privacy.html` and `web/terms.html` to match yours, then rebuild.
-Change or remove the tip link in `web/index.html` too, or tips go to the original author.
+request logs. Edit `privacy.html` and `terms.html` in `public/onmyhead/` to match yours, then rebuild.
+Change or remove the tip link in `public/onmyhead/index.html` too, or tips go to the original author.
 
 ## Cloudflare Tunnel
 

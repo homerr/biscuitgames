@@ -4,26 +4,30 @@
 // file, so each release installs a fresh copy and then removes the old one.
 const CACHE = "onmyhead-{{version}}";
 const FILES = [
-  "/",
-  "/privacy",
-  "/terms",
-  "/styles.css?v={{version}}",
-  "/app.js?v={{version}}",
-  "/api/decks",
-  "/manifest.webmanifest",
-  "/icons/icon-180.png",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "/icons/icon-maskable-512.png",
-  "/icons/favicon.png",
+  "./",
+  "privacy",
+  "terms",
+  "styles.css?v={{version}}",
+  "app.js?v={{version}}",
+  "decks.json",
+  "manifest.webmanifest",
+  "icons/icon-180.png",
+  "icons/icon-192.png",
+  "icons/icon-512.png",
+  "icons/icon-maskable-512.png",
+  "icons/favicon.png",
 ];
+// Entries are relative to the script's scope, so the game works at / and in a subfolder.
+// Everything is compared as absolute URLs.
+const START = new URL("./", self.registration.scope).href;
+const SAVED = new Set(FILES.map((file) => new URL(file, self.registration.scope).href));
 const NETWORK_TIMEOUT_MS = 3000; // a weak signal should not hold up the game
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
-      await cache.addAll(FILES.map((url) => new Request(url, { cache: "reload" })));
+      await cache.addAll([...SAVED].map((url) => new Request(url, { cache: "reload" })));
       await self.skipWaiting();
     })(),
   );
@@ -45,8 +49,9 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
-  const key = url.pathname === "/" ? "/" : url.pathname + url.search;
-  if (FILES.includes(key)) event.respondWith(respond(request, key, url.searchParams.has("v")));
+  // The start page matches whatever its query string.
+  const key = url.origin + url.pathname === START ? START : url.href;
+  if (SAVED.has(key)) event.respondWith(respond(request, key, url.searchParams.has("v")));
 });
 
 /**

@@ -3,6 +3,15 @@
 Newest first. The top entry must match the version in `Cargo.toml` (a test checks this).
 See `docs/PRODUCT_SPEC.md` §5 for when to bump which number.
 
+## 0.6.0 (2026-12-25)
+
+- The game can now live in a folder of a bigger site, ready for its new home at
+  biscuitgames.uk/onmyhead/. Offline play and the home screen app work there too.
+- A landing page for Biscuit Games.
+- The privacy page covers the Biscuit Games site as well.
+- For self-hosters: the decks are now at `/decks.json` instead of `/api/decks`, and the game
+  can be published as plain files on Cloudflare Pages.
+
 ## 0.5.0 (2026-12-24)
 
 - An optional "Buy me a beer" link at the bottom of the menu. Tips unlock nothing. The

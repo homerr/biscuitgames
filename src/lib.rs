@@ -74,7 +74,7 @@ pub fn app(contact: Option<&ContactEmail>) -> Router {
         )
         .route("/icons/favicon.png", get(|| icon(assets::FAVICON)))
         .route("/api/health", get(health))
-        .route("/api/decks", get(list_decks))
+        .route("/decks.json", get(list_decks))
         .fallback(not_found)
         // Last, so it also covers 404 and 405 responses.
         .layer(map_response(add_security_headers))

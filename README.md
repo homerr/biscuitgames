@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="web/icons/icon-192.png" alt="" width="128" height="128">
+  <img src="public/onmyhead/icons/icon-192.png" alt="" width="128" height="128">
 </p>
 
 # On My Head
