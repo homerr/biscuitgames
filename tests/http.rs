@@ -146,6 +146,8 @@ async fn privacy_and_terms_are_linked_and_served() {
     let home = String::from_utf8_lossy(&home);
 
     assert!(home.contains(r#"href="https://buymeacoffee.com/captainhomer""#));
+    assert!(home.contains(r#"href="https://biscuitgames.uk/""#));
+    assert!(home.contains(r#"href="https://github.com/homerr/biscuitgames""#));
     for uri in ["/privacy", "/terms"] {
         let href = uri.trim_start_matches('/');
         assert!(home.contains(&format!(r#"href="../{href}""#)), "{uri}");

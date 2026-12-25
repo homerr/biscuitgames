@@ -3,6 +3,14 @@
 Newest first. The top entry must match the version in `Cargo.toml` (a test checks this).
 See `docs/PRODUCT_SPEC.md` §5 for when to bump which number.
 
+## 0.7.0 (2026-12-25)
+
+- A "← Biscuit Games" button at the top of the setup screen takes you back to the
+  Biscuit Games site.
+- The source code is now on GitHub, linked from the Biscuit Games site, the terms, the
+  game's footer and the README.
+- The README now introduces Biscuit Games, with On My Head's guide in its own page.
+
 ## 0.6.1 (2026-12-25)
 
 - The privacy and terms pages now cover all of Biscuit Games and live at

@@ -157,6 +157,30 @@ button {
   text-decoration: underline;
 }
 
+/* Setup screen only: a small pill back to the Biscuit Games site. */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-bottom: 1rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--text);
+}
+
+.back-link:focus-visible {
+  outline: 2px solid var(--ok);
+  outline-offset: 2px;
+}
+
 .hint {
   margin: 0;
   color: var(--muted);

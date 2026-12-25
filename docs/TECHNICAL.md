@@ -1,7 +1,7 @@
 # Technical notes
 
 For developers and anyone hosting their own copy. For what the game is and how to play, see
-the [README](../README.md).
+the [player guide](ONMYHEAD.md).
 
 On My Head is a single Rust binary that serves a plain HTML/CSS/JS frontend and the
 built-in decks. No Node.js, frontend build step or database is required.
@@ -109,7 +109,8 @@ the [changelog](../CHANGELOG.md) for what changed and
 ## Licence
 
 Code and original game content are licensed under **AGPL-3.0-or-later**; see
-[`LICENSE`](../LICENSE). The licence keeps the project open and requires distributed
+[`LICENSE`](../LICENSE); the source is at
+<https://github.com/homerr/biscuitgames>. The licence keeps the project open and requires distributed
 derivatives and network-hosted modified versions to share their source under the same
 terms. It does not by itself prohibit commercial use: forbidding repackaging or paid
 hosting entirely would need a custom licence or additional terms. Sound effects, images and
