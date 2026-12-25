@@ -5,8 +5,6 @@
 const CACHE = "onmyhead-{{version}}";
 const FILES = [
   "./",
-  "privacy",
-  "terms",
   "styles.css?v={{version}}",
   "app.js?v={{version}}",
   "decks.json",

@@ -148,7 +148,7 @@ async fn privacy_and_terms_are_linked_and_served() {
     assert!(home.contains(r#"href="https://buymeacoffee.com/captainhomer""#));
     for uri in ["/privacy", "/terms"] {
         let href = uri.trim_start_matches('/');
-        assert!(home.contains(&format!(r#"href="{href}""#)), "{uri}");
+        assert!(home.contains(&format!(r#"href="../{href}""#)), "{uri}");
         let response = get(uri).await;
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(
@@ -164,6 +164,13 @@ async fn privacy_and_terms_are_linked_and_served() {
         assert!(html.contains(r#"href="./""#), "{uri}");
         assert!(html.contains("no contact address has been set up"), "{uri}");
     }
+}
+
+#[tokio::test]
+async fn favicon_is_served_as_svg() {
+    let response = get("/favicon.svg").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()[header::CONTENT_TYPE], "image/svg+xml");
 }
 
 #[test]

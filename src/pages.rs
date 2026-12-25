@@ -1,4 +1,4 @@
-//! The privacy and terms pages, and the contact address filled into them.
+//! The site-wide privacy and terms pages, and the contact address filled into them.
 
 use crate::VERSION;
 

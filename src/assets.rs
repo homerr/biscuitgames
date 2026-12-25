@@ -1,11 +1,12 @@
 //! Compiled-in copies of the static frontend files.
 //!
 //! `include_str!` and `include_bytes!` embed them in the binary, so a release build is a single
-//! self-contained executable. Editing anything under `public/onmyhead/` requires a rebuild.
+//! self-contained executable. Editing anything under `public/` requires a rebuild.
 
 pub const INDEX_HTML: &str = include_str!("../public/onmyhead/index.html");
-pub const PRIVACY_HTML: &str = include_str!("../public/onmyhead/privacy.html");
-pub const TERMS_HTML: &str = include_str!("../public/onmyhead/terms.html");
+pub const PRIVACY_HTML: &str = include_str!("../public/privacy.html");
+pub const TERMS_HTML: &str = include_str!("../public/terms.html");
+pub const FAVICON_SVG: &str = include_str!("../public/favicon.svg");
 pub const STYLES_CSS: &str = include_str!("../public/onmyhead/styles.css");
 pub const APP_JS: &str = include_str!("../public/onmyhead/app.js");
 pub const SERVICE_WORKER_JS: &str = include_str!("../public/onmyhead/sw.js");

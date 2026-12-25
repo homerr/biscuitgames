@@ -127,7 +127,7 @@ server will not start with anything else, and warns if it is unset.
 
 If you host your own copy, **review both pages before making it public**. They describe
 this copy's setup: one private individual in the UK, served through Cloudflare, with no
-request logs. Edit `privacy.html` and `terms.html` in `public/onmyhead/` to match yours, then rebuild.
+request logs. Edit `privacy.html` and `terms.html` in `public/` to match yours, then rebuild.
 Change or remove the tip link in `public/onmyhead/index.html` too, or tips go to the original author.
 
 ## Cloudflare Tunnel

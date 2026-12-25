@@ -3,6 +3,13 @@
 Newest first. The top entry must match the version in `Cargo.toml` (a test checks this).
 See `docs/PRODUCT_SPEC.md` §5 for when to bump which number.
 
+## 0.6.1 (2026-12-25)
+
+- The privacy and terms pages now cover all of Biscuit Games and live at
+  biscuitgames.uk/privacy and /terms. General terms come first, with On My Head's own
+  section after them. The old addresses under /onmyhead/ redirect.
+- A note that the source code is coming soon.
+
 ## 0.6.0 (2026-12-25)
 
 - The game can now live in a folder of a bigger site, ready for its new home at

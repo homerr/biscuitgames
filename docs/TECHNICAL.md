@@ -81,8 +81,8 @@ JavaScript, `node --check public/onmyhead/app.js` checks its syntax if you have 
 | [`src/main.rs`](../src/main.rs) | Server bootstrap: `BIND_ADDR`, graceful shutdown |
 | [`src/lib.rs`](../src/lib.rs) | `app()` router and HTTP handlers; shared by `main` and tests |
 | [`src/decks.rs`](../src/decks.rs) | Built-in decks and the tests that validate them |
-| [`src/pages.rs`](../src/pages.rs) | Fills in the privacy and terms pages, including `CONTACT_EMAIL` |
-| [`src/assets.rs`](../src/assets.rs) | Compiles `public/onmyhead/` files into the binary |
+| [`src/pages.rs`](../src/pages.rs) | Fills in the site-wide privacy and terms pages, including `CONTACT_EMAIL` |
+| [`src/assets.rs`](../src/assets.rs) | Compiles the served `public/` files (game, privacy, terms, favicon) into the binary |
 | [`public/`](../public) | The whole public site: landing page, `404.html` and `_headers` for Cloudflare Pages |
 | [`public/onmyhead/decks.json`](../public/onmyhead/decks.json) | Built-in word lists |
 | [`public/onmyhead/`](../public/onmyhead) | Mobile-first HTML/CSS/JS: game loop, tilt detection, custom decks |
@@ -92,8 +92,6 @@ JavaScript, `node --check public/onmyhead/app.js` checks its syntax if you have 
 | [`Dockerfile`](../Dockerfile) | Multi-stage release container |
 | [`docs/PRODUCT_SPEC.md`](PRODUCT_SPEC.md) | Gameplay contract, deck library, content rules |
 | [`docs/DEPLOYMENT.md`](DEPLOYMENT.md) | Cloudflare Pages, or Docker + Cloudflare Tunnel |
-| [`docs/HANDOFF.md`](HANDOFF.md) | Where things stand and what is left to do |
-| [`docs/MISTAKES.md`](MISTAKES.md) | Log of past mistakes and lessons |
 | [`CHANGELOG.md`](../CHANGELOG.md) | What changed in each version |
 
 ## Decks

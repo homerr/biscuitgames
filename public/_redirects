@@ -1,0 +1,5 @@
+# Old game-folder policy pages moved to the site root (301 keeps old links working).
+/onmyhead/privacy /privacy 301
+/onmyhead/privacy.html /privacy 301
+/onmyhead/terms /terms 301
+/onmyhead/terms.html /terms 301

@@ -63,7 +63,7 @@ your browser, on your device.
 
 On My Head is licensed under [AGPL-3.0-or-later](LICENSE). You can use it, change it and
 share it. If you pass on a changed version, or let people use one over a network, you must
-offer them its source code under the same licence.
+offer them its source code under the same licence. The source code is coming soon.
 
 ## For the geeks
 

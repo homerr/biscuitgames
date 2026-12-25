@@ -61,6 +61,7 @@ pub fn app(contact: Option<&ContactEmail>) -> Router {
         .route("/", get(index))
         .route("/privacy", page(assets::PRIVACY_HTML, contact))
         .route("/terms", page(assets::TERMS_HTML, contact))
+        .route("/favicon.svg", get(favicon))
         .route("/styles.css", get(styles))
         .route("/app.js", get(app_script))
         .route("/sw.js", get(service_worker))
@@ -137,6 +138,13 @@ async fn manifest() -> impl IntoResponse {
 
 async fn icon(png: &'static [u8]) -> impl IntoResponse {
     ([(header::CONTENT_TYPE, "image/png")], png)
+}
+
+async fn favicon() -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "image/svg+xml")],
+        assets::FAVICON_SVG,
+    )
 }
 
 async fn health() -> impl IntoResponse {

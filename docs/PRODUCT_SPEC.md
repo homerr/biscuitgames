@@ -46,18 +46,26 @@ Design goals:
 - Allow creating/deleting custom decks. Custom decks are stored in localStorage and
   require a name plus at least one word.
 - The footer has an optional tip link (a plain link that unlocks nothing; no widgets or
-  scripts), links to the privacy and terms pages, and shows the app version (see §5).
+  scripts), links to the site-wide privacy and terms pages (`../privacy`, `../terms`), and
+  shows the app version (see §5).
 - In iPhone Safari only, show a dismissible tip on adding the game to the home screen.
   Hide it in the installed app and for good once dismissed.
 
 ### Privacy and terms pages
 
-- `/privacy` and `/terms` are static pages with no script, linked from the home screen only.
-  Each has a "Back to the game" link at the top (the installed iPhone app has no back
-  button) and a link to the other page at the foot.
+- `/privacy` and `/terms` are site-wide Biscuit Games pages in `public/`, served by the
+  Rust server and by Cloudflare Pages alike. They are static, with no script, and linked from
+  the landing page footer and the game's footer.
+- `/terms` opens with generic terms for the whole site (about, using the site, tips, liability,
+  licence, affiliation, law, changes, contact), then a section per game. `/privacy` has the
+  site-wide wording first, then a section per game (what it saves, motion sensors).
+- Each page has a "← Back" link at the top (the installed iPhone app has no back button) and a
+  link to the other page at the foot.
+- Old `/onmyhead/privacy` and `/onmyhead/terms` URLs (with `.html`) are 301 redirects in
+  `public/_redirects`.
 - They show the `CONTACT_EMAIL` address of whoever hosts the copy, or say that none is set.
-- Both describe what the app stores and sends: update them, and their date, when that
-  changes.
+- Both describe what the sites and games store and send: update them, and their date, when
+  that changes.
 
 ### Landing page
 
@@ -207,7 +215,7 @@ situations, anything involving minors, real people, or brands. All other rules a
 
 ### How to change the content
 
-1. Read this section, `docs/MISTAKES.md`, and the current `public/onmyhead/decks.json`.
+1. Read this section, the mistakes log, and the current `public/onmyhead/decks.json`.
 2. Add or replace original words, keeping each deck at about 100 and keeping the array in
    the order of the table above.
 3. Read every new entry against the rules. The test cannot spot brands, real people,
@@ -222,7 +230,7 @@ situations, anything involving minors, real people, or brands. All other rules a
    the whole library, a 90-word floor per deck, the 5-word limit, and basic formatting.
 5. Run the app and play a round with any changed deck.
 6. Content-only work should not change the frontend, server routes, or dependencies.
-   Update the table above if decks change, and log any mistakes in `docs/MISTAKES.md`.
+   Update the table above if decks change, and log any mistakes in the mistakes log.
 
 ## 5. Versioning
 

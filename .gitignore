@@ -3,3 +3,5 @@
 .env
 /dist
 .wrangler/
+mirror_key
+mirror_key.pub
